@@ -1,0 +1,32 @@
+# Maintainer: notvcto
+pkgname=caelestia-rgb
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Synchronize OpenRGB lighting with Caelestia's palette"
+arch=('any')
+url="https://github.com/notvcto/$pkgname"
+license=('MIT')
+depends=('python>=3.11' 'openrgb>=1.1' 'systemd')
+makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
+optdepends=('caelestia-cli: generate the Caelestia palette')
+source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
+sha256sums=('ad755379d9ece5a579016697be383a413be4b11cd819106442e2d5865a64c4f4')
+
+build() {
+    cd "$pkgname-$pkgver"
+    python -m build --wheel --no-isolation
+}
+
+check() {
+    cd "$pkgname-$pkgver"
+    python -m unittest discover -s tests
+}
+
+package() {
+    cd "$pkgname-$pkgver"
+    python -m installer --destdir="$pkgdir" dist/*.whl
+    install -Dm644 systemd/caelestia-rgb.{service,path} -t "$pkgdir/usr/lib/systemd/user/"
+    install -Dm644 config/config.example.toml README.md -t "$pkgdir/usr/share/doc/$pkgname/"
+    install -Dm644 docs/compatibility.md "$pkgdir/usr/share/doc/$pkgname/docs/compatibility.md"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

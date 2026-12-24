@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch Caelestia palette and RGB configuration
+PartOf=graphical-session.target
+
+[Path]
+PathChanged=%S/caelestia/scheme.json
+PathChanged=%E/caelestia-rgb/config.toml
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "caelestia-rgb"
+version = "0.1.0"
+description = "Synchronize OpenRGB lighting with Caelestia's palette"
+requires-python = ">=3.11"
+license = "MIT"
+
+[project.scripts]
+caelestia-rgb = "caelestia_rgb.__main__:main"
+
+[tool.setuptools]
+packages = ["caelestia_rgb"]

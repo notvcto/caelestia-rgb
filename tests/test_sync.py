@@ -1,0 +1,51 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+from unittest.mock import patch
+from caelestia_rgb import config, openrgb, sync, __main__ as cli
+
+
+class Sync(TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.enterContext(patch.dict("os.environ", XDG_RUNTIME_DIR=tmp.name))
+        self.enterContext(patch.object(config, "CONFIG", root / "config.toml"))
+        self.enterContext(patch.object(config, "SCHEME", root / "scheme.json"))
+        config.SCHEME.write_bytes(Path("tests/fixtures/scheme.json").read_bytes())
+        self.devices = [openrgb.Device(i, name, "Static") for i, name in enumerate(("a", "b"))]
+        self.enterContext(patch.object(openrgb, "discover", return_value=self.devices))
+        self.apply = self.enterContext(patch.object(openrgb, "apply"))
+        self.system = self.enterContext(patch.object(cli, "systemctl"))
+
+    def test_setup(self):
+        cli.setup()
+        self.assertTrue(config.CONFIG.exists())
+        config.CONFIG.write_text("[devices.a]\nenabled=false")
+        cli.setup()
+        sync.run()
+        self.apply.assert_called_once_with([(self.devices[1], "bcc5ee")])
+
+    def test_preview(self):
+        with patch("sys.argv", ["caelestia-rgb", "preview"]):
+            self.assertEqual(cli.main(), 0)
+        self.apply.assert_not_called()
+        self.assertFalse(config.CONFIG.exists())
+
+    def test_replacement(self):
+        def replace(assignments):
+            if self.apply.call_count == 1:
+                temp = config.SCHEME.with_suffix(".tmp")
+                temp.write_text('{"colours":{"primary":"123456"}}')
+                temp.replace(config.SCHEME)
+        self.apply.side_effect = replace
+        sync.run()
+        self.assertEqual(self.apply.call_count, 2)
+        self.apply.assert_called_with([(d, "123456") for d in self.devices])
+
+    def test_invalid_palette(self):
+        config.CONFIG.write_text('[devices.b]\ncolour="absent"')
+        with self.assertRaises(ValueError):
+            sync.run()
+        self.apply.assert_not_called()

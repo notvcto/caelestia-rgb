@@ -1,0 +1,52 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -v
+      - run: |
+          python -m pip wheel --no-deps . -w dist
+          python -m pip install dist/*.whl
+          caelestia-rgb --version
+          caelestia-rgb --help
+          python -c 'import tomllib; tomllib.load(open("config/config.example.toml", "rb"))'
+
+      - name: Preview against simulated devices
+        run: |
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/config" XDG_STATE_HOME="$RUNNER_TEMP/state"
+          mkdir -p "$XDG_CONFIG_HOME/caelestia-rgb" "$XDG_STATE_HOME/caelestia"
+          cp config/config.example.toml "$XDG_CONFIG_HOME/caelestia-rgb/config.toml"
+          echo '{"colours":{"primary":"112233"}}' > "$XDG_STATE_HOME/caelestia/scheme.json"
+          printf '%s\n' '#!/bin/sh' 'test "$1" = --list-detailed || exit 1' 'cat tests/fixtures/openrgb.txt' > "$RUNNER_TEMP/openrgb"
+          chmod +x "$RUNNER_TEMP/openrgb"
+          PATH="$RUNNER_TEMP:$PATH" caelestia-rgb preview | grep -F 'Razer Huntsman Mini'
+
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - run: |
+          pacman -Syu --needed --noconfirm git python python-build python-installer python-setuptools python-wheel openrgb systemd namcap
+          useradd -m builder
+      - uses: actions/checkout@v4
+      - run: |
+          cp -a . /home/builder/project
+          chown -R builder:builder /home/builder/project
+          cd /home/builder/project
+          runuser -u builder -- bash packaging/aur/prepare.sh
+          cd packaging/aur
+          runuser -u builder -- makepkg --cleanbuild
+          runuser -u builder -- makepkg --printsrcinfo | diff -u .SRCINFO -
+          namcap PKGBUILD *.pkg.tar.zst
+          pacman -U --noconfirm *.pkg.tar.zst
+          caelestia-rgb --version
+          SYSTEMD_UNIT_PATH=/usr/lib/systemd/user: systemd-analyze verify /usr/lib/systemd/user/caelestia-rgb.{service,path}
+        shell: bash

@@ -1,0 +1,24 @@
+name: Device compatibility
+description: Report working, partially working or unsupported hardware.
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Manufacturer and exact model
+      description: Include the controller model for lights connected to a motherboard or hub.
+    validations:
+      required: true
+  - type: textarea
+    id: detection
+    attributes:
+      label: Software versions, device name and supported modes
+      description: Compare OpenRGB with caelestia-rgb list. Omit serial numbers and local paths.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Which lights changed?
+      description: Include the preview colour, physical result and anything left untested.
+    validations:
+      required: true

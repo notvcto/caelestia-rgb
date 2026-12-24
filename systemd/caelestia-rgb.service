@@ -1,0 +1,12 @@
+[Unit]
+Description=Synchronize RGB lighting with Caelestia
+PartOf=graphical-session.target
+ConditionPathExists=%S/caelestia/scheme.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/caelestia-rgb sync
+TimeoutStartSec=75
+
+[Install]
+WantedBy=graphical-session.target

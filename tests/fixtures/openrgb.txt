@@ -1,0 +1,10 @@
+0: MSI PRO B650M-A WIFI (MS-7D77)
+  Type:           Motherboard
+  Description:    MSI Mystic Light Device (185-byte)
+  Modes: Direct Static Breathing Flashing 'Double flashing' Lightning Meteor 'Color ring' Planetary 'Double meteor' Energy Blink Clock 'Color shift' 'Color wave' Marquee ['Rainbow wave'] Visor 'Rainbow flashing' 'Color ring double flashing' Stack Fire
+  Zones: JRGB1 JRGB2 JRAINBOW1 JRAINBOW2
+
+1: Razer Huntsman Mini
+  Type:           Keyboard
+  Modes: [Direct] Off Static Breathing 'Spectrum Cycle' Wave Reactive Starlight
+  Zones: Keyboard

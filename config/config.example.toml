@@ -1,0 +1,9 @@
+[defaults]
+colour = "primary"
+saturation = 1.0
+
+# [devices."Razer Huntsman Mini"]
+# saturation = 2.65
+
+# [devices."MSI PRO B650M-A WIFI (MS-7D77)"]
+# saturation_override = 0.95

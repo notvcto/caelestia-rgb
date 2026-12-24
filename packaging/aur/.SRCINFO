@@ -1,0 +1,19 @@
+pkgbase = caelestia-rgb
+	pkgdesc = Synchronize OpenRGB lighting with Caelestia's palette
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/notvcto/caelestia-rgb
+	arch = any
+	license = MIT
+	makedepends = python-build
+	makedepends = python-installer
+	makedepends = python-setuptools
+	makedepends = python-wheel
+	depends = python>=3.11
+	depends = openrgb>=1.1
+	depends = systemd
+	optdepends = caelestia-cli: generate the Caelestia palette
+	source = https://github.com/notvcto/caelestia-rgb/releases/download/v0.1.0/caelestia-rgb-0.1.0.tar.gz
+	sha256sums = ad755379d9ece5a579016697be383a413be4b11cd819106442e2d5865a64c4f4
+
+pkgname = caelestia-rgb
