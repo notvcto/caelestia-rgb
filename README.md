@@ -16,7 +16,7 @@ cd packaging/aur
 makepkg -si
 ```
 
-**Once published to the AUR**, the installation command will be `paru -S caelestia-rgb`.
+For the AUR package, check [availability](https://aur.archlinux.org/packages/caelestia-rgb) and install with `paru -S caelestia-rgb`.
 
 ## First sync
 
