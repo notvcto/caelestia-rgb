@@ -2,7 +2,7 @@
 
 *Your wallpaper already sets the colours on your desktop. Give your keyboard, case lighting and other OpenRGB devices the same palette.*
 
-By default, every compatible device gets Caelestia’s exact `primary` colour. Set a different palette key per device, tune washed-out LEDs or leave individual devices alone. A systemd user unit runs the sync at login and when the palette or configuration changes.
+By default, every compatible device gets Caelestia’s exact `primary` colour. Set a different palette key per device, tune washed-out LEDs or leave individual devices alone. A systemd user unit runs the sync at login, after resume and when the palette or configuration changes.
 
 ## Install on Arch Linux
 
@@ -88,9 +88,12 @@ flowchart LR
     B[config.toml] --> P
     P --> S[caelestia-rgb sync]
     L[Graphical login] --> S
+    R[System resume] --> P
     S --> O[OpenRGB CLI]
     O --> H[Compatible devices]
 ```
+
+The Arch package installs a system sleep hook that touches `/run/caelestia-rgb-resume` after wake. The user watcher sees the change and reapplies the palette even when the wallpaper stayed the same. OpenRGB still runs as your desktop user. After upgrading from 0.1.0, run `systemctl --user daemon-reload` and `systemctl --user restart caelestia-rgb.path` if automatic sync was enabled.
 
 Caelestia saves the palette in `~/.local/state/caelestia/scheme.json`. The state and configuration paths respect `XDG_STATE_HOME` and `XDG_CONFIG_HOME`. The user service runs once per activation and exits. New devices join on the next sync. No extra application daemon runs between changes.
 

@@ -5,6 +5,7 @@ PartOf=graphical-session.target
 [Path]
 PathChanged=%S/caelestia/scheme.json
 PathChanged=%E/caelestia-rgb/config.toml
+PathChanged=/run/caelestia-rgb-resume
 
 [Install]
 WantedBy=graphical-session.target
