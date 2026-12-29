@@ -36,3 +36,20 @@ class ControllerTests(TestCase):
         for bad in (data[:-1], packet(active=7)[0], pack("<I", len(data)-1) + data[4:-1]):
             with self.assertRaises(ValueError):
                 parse(4, bad)
+
+    def test_explain_ineligible(self):
+        for options, reason in ((dict(flags=0), "does not advertise"),
+                                (dict(flags=0x300), "automatically"),
+                                (dict(serial=b""), "identity"),
+                                (dict(label=b"Direct"), "no Static"),
+                                (dict(source=3), "nonuniform")):
+            self.assertIn(reason, parse(4, packet(**options)[0]).reason)
+
+    def test_static_supported_but_not_active(self):
+        data, raw = packet()
+        offset = data.index(raw)
+        direct = raw.replace(b"Static", b"Direct")
+        body = data[4:offset-6] + pack("<HI", 2, 0) + direct + data[offset:]
+        device = parse(4, pack("<I", len(body)+4) + body)
+        self.assertFalse(device.eligible)
+        self.assertIn("active mode is Direct", device.reason)

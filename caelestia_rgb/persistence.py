@@ -123,12 +123,17 @@ def save(client, device, colour, rows):
     print(device.name, "save request acknowledged, verify after cold boot")
 
 
+def capability(device, devices):
+    if supported(device, devices):
+        return "manual save available"
+    return device.reason if not device.eligible else "ambiguous device identity"
+
+
 def capabilities():
     try:
         with sdk.connect() as client:
             devices = client.devices()
-            return {d.name: "manual save available" if supported(d, devices)
-                    else "unavailable" for d in devices}
+            return {d.name: capability(d, devices) for d in devices}
     except (OSError, ValueError):
         return {}
 
@@ -152,7 +157,7 @@ def evaluate(*, manual=None, due=None, status=False, inspect=False):
                 with sdk.connect() as client:
                     devices = client.devices()
                     for d in devices:
-                        print(d.name, "manual save available" if supported(d, devices) else "unavailable")
+                        print(d.name, capability(d, devices))
         return
     rows = load()
     pending = []
@@ -166,7 +171,12 @@ def evaluate(*, manual=None, due=None, status=False, inspect=False):
             if len(matches) != 1 or not supported(matches[0], devices) or matches[0].colour != colour:
                 if manual is not None:
                     raise ValueError("Cannot verify unique hardware, Static mode and target colour")
-                print(name, "unavailable, unsupported or colour mismatch")
+                if len(matches) != 1:
+                    print(name, "not connected" if not matches else "duplicate device name")
+                elif not supported(matches[0], devices):
+                    print(name, capability(matches[0], devices))
+                else:
+                    print(name, f"live #{matches[0].colour} differs from target #{colour}")
                 continue
             device = matches[0]
             observed.add(device.identity)

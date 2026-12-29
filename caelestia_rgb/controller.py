@@ -12,6 +12,7 @@ class Controller:
     eligible: bool
     colour: str
     payload: bytes
+    reason: str
 
 
 def parse(id: int, data: bytes) -> Controller:
@@ -62,8 +63,11 @@ def parse(id: int, data: bytes) -> Controller:
     if not name or (count and active >= count):
         raise ValueError("Invalid controller name or mode")
     chosen = None
+    static_flags = None
     for index in range(count):
         item = mode()
+        if item[0] == "Static":
+            static_flags = item[1]
         if active == index:
             chosen = item
     independent = False
@@ -108,4 +112,22 @@ def parse(id: int, data: bytes) -> Controller:
             colour = values[0].hex()
         if label == "Static" and flags & 0x300 == 0x100 and colour:
             payload = pack("<II", len(raw) + 8, active) + raw
-    return Controller(id, name, identity, bool(payload), colour, payload)
+    if payload:
+        reason = ""
+    elif static_flags is None:
+        reason = "no Static mode"
+    elif static_flags & 0x200:
+        reason = "Static saves automatically, explicit saves blocked"
+    elif not static_flags & 0x100:
+        reason = "Static does not advertise manual save"
+    elif not identity:
+        reason = "missing stable device identity"
+    elif independent:
+        reason = "independent zone modes are unsupported"
+    elif chosen and chosen[0] != "Static":
+        reason = f"Static supports manual save, active mode is {chosen[0]}"
+    elif not colour:
+        reason = "Static colour missing or nonuniform"
+    else:
+        reason = "active mode does not allow manual save"
+    return Controller(id, name, identity, bool(payload), colour, payload, reason)
