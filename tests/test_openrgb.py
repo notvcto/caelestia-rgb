@@ -11,7 +11,7 @@ class OpenRGBTests(TestCase):
     def test_discover_and_batch(self, run):
         run.return_value.stdout = (Path(__file__).parent / "fixtures/openrgb.txt").read_text()
         board, keyboard = openrgb.discover()
-        self.assertEqual(keyboard, Device(1, "Razer Huntsman Mini", "Static"))
+        self.assertEqual(keyboard, Device(1, "Razer Huntsman Mini", "Static", ("Keyboard",)))
         self.assertEqual(run.call_args.args[0], ["openrgb", "--list-detailed"])
         self.assertEqual(run.call_args.kwargs["env"]["LC_ALL"], "C")
         openrgb.apply([(board, "ff0000"), (keyboard, "00ffff")])

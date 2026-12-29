@@ -14,7 +14,16 @@ def validate(table, *, device=False):
         raise ValueError("Expected settings table")
     unknown = table.keys() - {"enabled", "colour", "saturation", "saturation_override"}
     if device:
-        unknown.discard("persist")
+        unknown -= {"persist", "zones"}
+        zones = table.get("zones", {})
+        if not isinstance(zones, dict):
+            raise ValueError("zones must be a table of named zones")
+        for name, settings in zones.items():
+            if not name.strip():
+                raise ValueError("Empty zone name")
+            validate(settings)
+            if "enabled" in settings:
+                raise ValueError("enabled applies to the whole device")
         if type(table.get("persist", False)) is not bool:
             raise ValueError("persist must be boolean")
     if unknown:

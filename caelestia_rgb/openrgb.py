@@ -4,7 +4,7 @@ import os
 import re
 import shlex
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -12,6 +12,8 @@ class Device:
     index: int
     name: str
     mode: str | None
+    zones: tuple[str, ...] = ()
+    zone: int | None = None
 
 
 def _run(args: list[str]) -> str:
@@ -36,7 +38,10 @@ def discover() -> list[Device]:
         elif current and line.lstrip().startswith("Modes:"):
             modes = shlex.split(line.partition(":")[2].replace("[", "").replace("]", ""))
             mode = next((m for m in ("Static", "Direct") if m in modes), None)
-            devices[-1] = Device(current.index, current.name, mode)
+            devices[-1] = replace(current, mode=mode)
+        elif current and line.lstrip().startswith("Zones:"):
+            zones = tuple(shlex.split(line.partition(":")[2]))
+            devices[-1] = replace(devices[-1], zones=zones)
             current = None
     return devices
 
@@ -48,6 +53,11 @@ def apply(assignments: list[tuple[Device, str]]) -> None:
             raise ValueError("Invalid OpenRGB target")
         if not re.fullmatch(r"[0-9a-fA-F]{6}", colour):
             raise ValueError("Invalid OpenRGB colour")
-        args.extend(["--device", str(device.index), "--mode", device.mode, "--color", colour])
+        args.extend(["--device", str(device.index)])
+        if device.zone is not None:
+            if not 0 <= device.zone < len(device.zones):
+                raise ValueError("Invalid OpenRGB zone")
+            args.extend(["--zone", str(device.zone)])
+        args.extend(["--mode", device.mode, "--color", colour])
     if args:
         _run(args)

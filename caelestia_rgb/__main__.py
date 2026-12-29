@@ -18,6 +18,8 @@ def listing(capabilities=False):
     support = persistence.capabilities() if capabilities else {}
     for device in devices:
         print(device.index, device.name, "OpenRGB", device.mode or "unsupported", support.get(device.name, "unknown") if capabilities else "")
+        for index, name in enumerate(device.zones):
+            print(f"  [{index}] {name}")
     if not devices:
         raise ValueError("No devices found. Check OpenRGB permissions and udev rules.")
     return devices

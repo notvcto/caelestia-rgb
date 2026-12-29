@@ -70,6 +70,22 @@ Each device inherits the defaults. A device’s saturation setting replaces the 
 
 Devices with identical names share settings. To opt in only selected devices, set `enabled = false` under `[defaults]` and `enabled = true` under each device you want to control.
 
+### Give zones different colours
+
+Run `caelestia-rgb list` and copy the exact zone names. For example, to keep the first header on primary and change the second to secondary, add this below your device settings.
+
+```toml
+[devices."MSI PRO B650M-A WIFI (MS-7D77)".zones.JRAINBOW1]
+colour = "primary"
+
+[devices."MSI PRO B650M-A WIFI (MS-7D77)".zones.JRAINBOW2]
+colour = "secondary"
+```
+
+Zones inherit the device settings. Override `colour`, `saturation` or `saturation_override` individually. Unlisted zones keep the device colour. Use quotes around names with spaces. Run `caelestia-rgb preview` to check assignments. Unknown or duplicate zone names stop the sync before any lighting commands.
+
+Zone colours work only when the selected OpenRGB mode supports per-LED control and the zone has LEDs configured. Some controllers mirror headers. The tool never resizes zones. A device with zone overrides skips onboard saves, including manual saves, until you remove the overrides. Its previous onboard preset remains intact.
+
 ### Optional onboard saves
 
 For lighting before login, read the [persistence guide](docs/persistence.md) first. Saving can overwrite a previous preset and wear device storage. The default is off. Add `persist = true` only under a specific device to allow an automatic save after 30 minutes of stable colour. An existing local OpenRGB SDK server is required. A manual save skips the stability delay only. Both paths share one attempt per user and device in a rolling 24 hours.

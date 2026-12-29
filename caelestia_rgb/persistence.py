@@ -90,6 +90,10 @@ def targets():
     defaults, overrides = config.load()
     selected = {name: config.resolve(defaults, overrides, name)
                 for name, settings in overrides.items() if settings.get("persist")}
+    for name, settings in list(selected.items()):
+        if settings.get("zones"):
+            print(name, "persistence skipped: zone overrides are live only")
+            del selected[name]
     if not selected:
         return {}
     colours = palette.read(config.SCHEME)

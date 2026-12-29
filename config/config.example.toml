@@ -9,3 +9,8 @@ saturation = 1.0
 # saturation_override = 0.95
 # Optional onboard writes for this device only. Read docs/persistence.md first.
 # persist = true
+
+# Optional live zone colour. Use names from caelestia-rgb list.
+# Configuring zones disables onboard saves for this device.
+# [devices."MSI PRO B650M-A WIFI (MS-7D77)".zones.JRAINBOW2]
+# colour = "secondary"
