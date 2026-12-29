@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Check onboard save support with `persist --status` and request a manual save for one device with `persist --device NAME`. Devices explicitly configured with `persist = true` can save a stable colour after 30 minutes, with at most one attempt per user and device in a rolling 24 hours.
+
 ## 0.1.1 (2026-12-25)
 
 - Restore lighting after resume even when the palette stays unchanged.

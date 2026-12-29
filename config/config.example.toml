@@ -7,3 +7,5 @@ saturation = 1.0
 
 # [devices."MSI PRO B650M-A WIFI (MS-7D77)"]
 # saturation_override = 0.95
+# Optional onboard writes for this device only. Read docs/persistence.md first.
+# persist = true

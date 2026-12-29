@@ -9,10 +9,14 @@ SCHEME = Path(os.getenv("XDG_STATE_HOME", HOME / ".local/state")) / "caelestia/s
 DEFAULT = '[defaults]\ncolour = "primary"\nsaturation = 1.0\n'
 
 
-def validate(table):
+def validate(table, *, device=False):
     if not isinstance(table, dict):
         raise ValueError("Expected settings table")
     unknown = table.keys() - {"enabled", "colour", "saturation", "saturation_override"}
+    if device:
+        unknown.discard("persist")
+        if type(table.get("persist", False)) is not bool:
+            raise ValueError("persist must be boolean")
     if unknown:
         raise ValueError(f"Unknown settings: {sorted(unknown)}")
     if type(table.get("enabled", True)) is not bool:
@@ -43,7 +47,7 @@ def load(path=None):
     if not isinstance(devices, dict):
         raise ValueError("Expected devices table")
     for settings in devices.values():
-        validate(settings)
+        validate(settings, device=True)
     return defaults, devices
 
 

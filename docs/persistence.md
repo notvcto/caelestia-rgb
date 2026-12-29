@@ -1,0 +1,42 @@
+# Onboard lighting persistence
+
+*Use ordinary sync to restore your palette at login and after resume. Consider an onboard save only if you want a controller to remember a colour before your desktop starts.*
+
+A save can overwrite a controller’s previous lighting preset. Record the old settings before proceeding. Repeated writes can wear out nonvolatile storage. Never automate the manual confirmation command.
+
+## Check support first
+
+Run OpenRGB as your desktop user and start its SDK server manually. Use OpenRGB 1.1 with SDK protocol 6 on `127.0.0.1:6742`. caelestia-rgb never starts it for you.
+
+```sh
+caelestia-rgb persist --status
+```
+
+Status checks support without requesting a save. A controller that accepts live colour changes can still lack onboard save support.
+
+## Opt in one device
+
+Add the following option to the existing device table in `~/.config/caelestia-rgb/config.toml`. Replace the example name with the exact reported name. Never place `persist` under `[defaults]`.
+
+```toml
+[devices."Example controller"]
+persist = true
+```
+
+This enables **automatic onboard writes**. Ordinary colour sync still uses the OpenRGB CLI. A transient systemd user timer allows the colour to settle for 30 minutes before a save attempt. Set `persist = false` or remove the option to opt out.
+
+The controller needs a unique serial number or motherboard identity. Its active mode must be Static and advertise manual saving without automatic saving. The LEDs must report one uniform colour matching the resolved palette colour after saturation adjustments. If these checks fail, review `persist --status` and `preview` instead of forcing a write.
+
+## Request a manual save
+
+```sh
+caelestia-rgb persist --device "Example controller"
+```
+
+Check the target and type `SAVE` only if you accept the write. This bypasses the 30-minute wait alone. Both paths share one attempt per user and device per rolling 24 hours. An ambiguous result still consumes the attempt. Keep `$XDG_STATE_HOME/caelestia-rgb/persistence.json` intact (normally `~/.local/state/caelestia-rgb/persistence.json`) so the cooldown survives restarts.
+
+## Check the result on the hardware
+
+Even an acknowledged request does not prove that firmware retained the colour. To check retention, shut down normally and observe the LEDs on the next cold boot before the desktop or another lighting tool can reapply a colour. Record the controller model, firmware, mode and observed behaviour. Treat retention as unverified until you have tested it on that device.
+
+Disabling sync or removing the package cannot restore a previous onboard preset. Use your controller’s own settings to restore it.

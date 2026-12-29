@@ -1,0 +1,111 @@
+"""OpenRGB protocol 6 controller descriptions and SaveMode payloads."""
+from dataclasses import dataclass
+from hashlib import sha256
+from struct import pack, unpack
+
+
+@dataclass(frozen=True)
+class Controller:
+    id: int
+    name: str
+    identity: str
+    eligible: bool
+    colour: str
+    payload: bytes
+
+
+def parse(id: int, data: bytes) -> Controller:
+    pos = 0
+
+    def take(count):
+        nonlocal pos
+        pos += count
+        if pos > len(data):
+            raise ValueError("Truncated OpenRGB controller")
+        return data[pos-count:pos]
+
+    def number(size=2):
+        return int.from_bytes(take(size), "little")
+
+    def text(size=2):
+        raw = take(number(size))
+        if not raw.endswith(b"\0") or b"\0" in raw[:-1]:
+            raise ValueError("Malformed OpenRGB string")
+        return raw[:-1].decode()
+
+    def colours():
+        return [take(4)[:3] for _ in range(number())]
+
+    def mode():
+        start = pos
+        label = text()
+        flags = number(4)
+        take(32)  # Speed, brightness, colour ranges and current speed/brightness
+        take(4)  # Direction
+        source = number(4)
+        values = colours()
+        return label, flags, source, values, data[start:pos]
+
+    def matrix():
+        size = number()
+        if size:
+            height, width = unpack("<II", take(8))
+            if 8 + height * width * 4 != size:
+                raise ValueError("Invalid matrix size")
+            take(size - 8)
+
+    if number(4) != len(data):
+        raise ValueError("Invalid controller size")
+    kind = number(4)
+    name, vendor, description, _, serial, _ = (text() for _ in range(6))
+    count, active = number(), number(4)
+    if not name or (count and active >= count):
+        raise ValueError("Invalid controller name or mode")
+    chosen = None
+    for index in range(count):
+        item = mode()
+        if active == index:
+            chosen = item
+    independent = False
+    for _ in range(number()):
+        text()
+        take(16)
+        matrix()
+        for _ in range(number()):
+            text()
+            take(12)
+            matrix()
+            take(4)
+        take(8)  # Zone flags and active mode
+        for _ in range(number()):
+            independent = True
+            mode()
+        text()
+    leds = number()
+    for _ in range(leds):
+        text()
+    pixels = colours()
+    for _ in range(number()):
+        text()
+    take(4)  # Controller flags
+    text()
+    text(4)
+    if pos != len(data):
+        raise ValueError("Trailing OpenRGB data")
+
+    identity = colour = ""
+    payload = b""
+    if serial.strip() or (kind == 0 and vendor and description):
+        key = "\0".join((str(kind), vendor, name, serial.strip() or description))
+        identity = sha256(key.encode()).hexdigest()
+    if chosen and identity and not independent:
+        label, flags, source, values, raw = chosen
+        if source == 1 and len(pixels) == leds:
+            values = pixels
+        elif source != 2:
+            values = []
+        if values and len(set(values)) == 1:
+            colour = values[0].hex()
+        if label == "Static" and flags & 0x300 == 0x100 and colour:
+            payload = pack("<II", len(raw) + 8, active) + raw
+    return Controller(id, name, identity, bool(payload), colour, payload)

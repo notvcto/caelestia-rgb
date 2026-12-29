@@ -32,6 +32,8 @@ Setup enables automatic sync and applies the palette immediately. It can replace
 | `caelestia-rgb preview` | Inspect the colours without setting LEDs |
 | `caelestia-rgb sync` | Apply the current palette now, including newly connected hardware |
 | `caelestia-rgb doctor` | Check prerequisites and session integration |
+| `caelestia-rgb persist --status` | Check device persistence support without saving |
+| `caelestia-rgb persist --device NAME` | Request an onboard save for one device after confirmation |
 | `caelestia-rgb disable` | Stop automatic sync and keep the current colours |
 | `caelestia-rgb --version` | Check the installed version |
 
@@ -67,6 +69,12 @@ enabled = false
 Each device inherits the defaults. A device’s saturation setting replaces the inherited one. Pick only one saturation setting per table. Unknown settings or invalid values stop the sync before it changes lighting.
 
 Devices with identical names share settings. To opt in only selected devices, set `enabled = false` under `[defaults]` and `enabled = true` under each device you want to control.
+
+### Optional onboard saves
+
+For lighting before login, read the [persistence guide](docs/persistence.md) first. Saving can overwrite a previous preset and wear device storage. The default is off. Add `persist = true` only under a specific device to allow an automatic save after 30 minutes of stable colour. An existing local OpenRGB SDK server is required. A manual save skips the stability delay only. Both paths share one attempt per user and device in a rolling 24 hours.
+
+Run `caelestia-rgb persist --status` to inspect eligibility. Even an acknowledged save needs a physical cold-boot check.
 
 ### When everything looks white
 

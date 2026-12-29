@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import fcntl
 import os
 from pathlib import Path
@@ -27,13 +28,22 @@ def plan(devices):
     return assignments
 
 
-def run():
+@contextmanager
+def locked():
     runtime = Path(os.environ["XDG_RUNTIME_DIR"])
     with (runtime / "caelestia-rgb.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+def run():
+    from . import persistence
+
+    with locked():
         devices = openrgb.discover()
         if not devices:
             print("No devices detected. Check OpenRGB permissions.")
+            persistence.cancel()
             return
         for _ in range(2):
             previous = config.SCHEME.stat().st_ino
@@ -42,3 +52,7 @@ def run():
                 openrgb.apply(assignments)
             if config.SCHEME.stat().st_ino == previous:
                 break
+        try:
+            persistence.evaluate()
+        except ConnectionError as error:
+            print(f"Lighting synced. Persistence skipped: {error}", file=sys.stderr)
