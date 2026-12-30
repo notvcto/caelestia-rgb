@@ -5,6 +5,8 @@ PartOf=graphical-session.target
 [Path]
 PathChanged=%S/caelestia/scheme.json
 PathChanged=%E/caelestia-rgb/config.toml
+PathChanged=%E/caelestia-rgb/profiles
+PathChanged=%S/caelestia-rgb/active-profile
 PathChanged=/run/caelestia-rgb-resume
 
 [Install]
