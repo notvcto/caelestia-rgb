@@ -88,7 +88,7 @@ Zone colours work only when the selected OpenRGB mode supports per-LED control a
 
 ### Optional onboard saves
 
-For lighting before login, read the [persistence guide](docs/persistence.md) first. Saving can overwrite a previous preset and wear device storage. The default is off. Add `persist = true` only under a specific device to allow an automatic save after 30 minutes of stable colour. An existing local OpenRGB SDK server is required. A manual save skips the stability delay only. Both paths share one attempt per user and device in a rolling 24 hours.
+For lighting before login, read the [persistence guide](docs/persistence.md) first. Saving can overwrite a previous preset and wear device storage. The default is off. Add `persist = true` only under a specific device to allow an automatic save after 30 minutes of stable colour. An existing local OpenRGB SDK server is required. A manual save skips the stability delay only. By default both paths share one attempt per user and device in a rolling 24 hours. Device-level `persist_interval` sets both waits in whole seconds. `"instant"` or `0` removes both waits and can increase flash wear.
 
 Run `caelestia-rgb persist --status` to inspect eligibility. Even an acknowledged save needs a physical cold-boot check.
 

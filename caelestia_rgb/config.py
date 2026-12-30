@@ -14,7 +14,10 @@ def validate(table, *, device=False):
         raise ValueError("Expected settings table")
     unknown = table.keys() - {"enabled", "colour", "saturation", "saturation_override"}
     if device:
-        unknown -= {"persist", "zones"}
+        unknown -= {"persist", "persist_interval", "zones"}
+        interval = table.get("persist_interval", "instant")
+        if interval != "instant" and (type(interval) is not int or interval < 0):
+            raise ValueError('persist_interval must be "instant" or nonnegative whole seconds')
         zones = table.get("zones", {})
         if not isinstance(zones, dict):
             raise ValueError("zones must be a table of named zones")

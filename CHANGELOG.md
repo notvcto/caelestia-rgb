@@ -2,9 +2,11 @@
 
 ## Unreleased
 
+- Configure both persistence waits per device with `persist_interval` in seconds or `"instant"`.
+
 - Assign palette colours and saturation to named OpenRGB zones. Zone overrides suspend onboard saves for that device.
 
-- Check onboard save support with `persist --status` and request a manual save for one device with `persist --device NAME`. Devices explicitly configured with `persist = true` can save a stable colour after 30 minutes, with at most one attempt per user and device in a rolling 24 hours.
+- Check onboard save support with `persist --status` and request a manual save for one device with `persist --device NAME`. Devices explicitly configured with `persist = true` by default can save a stable colour after 30 minutes, with at most one attempt per user and device in a rolling 24 hours.
 
 ## 0.1.1 (2026-12-25)
 

@@ -9,6 +9,8 @@ saturation = 1.0
 # saturation_override = 0.95
 # Optional onboard writes for this device only. Read docs/persistence.md first.
 # persist = true
+# Optional seconds for both stability and cooldown. "instant" or 0 increases flash wear.
+# persist_interval = 3600
 
 # Optional live zone colour. Use names from caelestia-rgb list.
 # Configuring zones disables onboard saves for this device.

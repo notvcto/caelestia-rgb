@@ -155,3 +155,40 @@ class Persistence(TestCase):
         with self.assertRaises(ValueError):
             p.evaluate(manual="Board")
         self.client.save.assert_called_once()
+
+    def test_instant_and_zero(self):
+        for setting, colour in [('"instant"', "123456"), ("0", "ff8800")]:
+            config.CONFIG.write_text(f"[devices.Board]\npersist=true\npersist_interval={setting}")
+            self.device.colour = colour
+            config.SCHEME.write_text('{"colours":{"primary":"' + colour + '"}}')
+            self.client.save.reset_mock()
+            p.evaluate(status=True)
+            self.client.save.assert_not_called()
+            p.evaluate()
+            p.evaluate()
+            self.client.save.assert_called_once_with(self.device)
+            self.assertFalse(p.timer_file().exists())
+
+    def test_custom_interval(self):
+        config.CONFIG.write_text("[devices.Board]\npersist=true\npersist_interval=60")
+        p.evaluate()
+        self.advance(59)
+        self.client.save.assert_not_called()
+        self.advance(1)
+        self.client.save.assert_called_once()
+        self.device.colour = "ffffff"
+        config.SCHEME.write_text('{"colours":{"primary":"ffffff"}}')
+        with self.assertRaisesRegex(ValueError, "cooldown"):
+            p.evaluate(manual="Board")
+        p.evaluate()
+        self.advance(60)
+        self.assertEqual(self.client.save.call_count, 2)
+
+    def test_interval_requires_opt_in(self):
+        config.CONFIG.write_text('[devices.Board]\npersist_interval="instant"')
+        p.evaluate()
+        self.connect.assert_not_called()
+        for bad in ("-1", "true", "1.5", '"soon"'):
+            config.CONFIG.write_text(f"[devices.Board]\npersist_interval={bad}")
+            with self.assertRaises(ValueError):
+                config.load()

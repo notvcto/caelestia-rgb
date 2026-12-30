@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "caelestia-rgb"
-version = "0.2.0.dev2"
+version = "0.2.0.dev3"
 description = "Synchronize OpenRGB lighting with Caelestia's palette"
 requires-python = ">=3.11"
 license = "MIT"

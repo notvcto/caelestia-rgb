@@ -27,13 +27,26 @@ This enables **automatic onboard writes**. Ordinary colour sync still uses the O
 
 The controller needs a unique serial number or motherboard identity. Its active mode must be Static and advertise manual saving without automatic saving. The LEDs must report one uniform colour matching the resolved palette colour after saturation adjustments. If these checks fail, review `persist --status` and `preview` instead of forcing a write.
 
+## Set the save interval
+
+With `persist = true`, put **one** of these lines in the same device table.
+
+```toml
+persist_interval = 600       # 10 minutes
+# persist_interval = "instant"
+```
+
+A nonnegative whole number sets both the time the colour must stay stable and the minimum gap between attempts, in seconds. Changing the colour restarts the stability timer. Omit the key to keep the original 30-minute delay and 24-hour cooldown.
+
+**Flash wear:** `"instant"` or `0` removes both waits. Each new eligible colour can trigger a write during sync, including while browsing wallpapers. Saving the configuration can trigger the first write immediately. An acknowledged, unchanged colour is skipped. An uncertain result for the same colour still blocks automatic retry.
+
 ## Request a manual save
 
 ```sh
 caelestia-rgb persist --device "Example controller"
 ```
 
-Check the target and type `SAVE` only if you accept the write. This bypasses the 30-minute wait alone. Both paths share one attempt per user and device per rolling 24 hours. An ambiguous result still consumes the attempt. Keep `$XDG_STATE_HOME/caelestia-rgb/persistence.json` intact (normally `~/.local/state/caelestia-rgb/persistence.json`) so the cooldown survives restarts.
+Check the target and type `SAVE` only if you accept the write. This skips the stability wait. Both paths share the configured cooldown. An ambiguous result still consumes the attempt. Keep `$XDG_STATE_HOME/caelestia-rgb/persistence.json` intact (normally `~/.local/state/caelestia-rgb/persistence.json`) so the cooldown survives restarts.
 
 ## Check the result on the hardware
 

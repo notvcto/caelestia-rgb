@@ -1,4 +1,4 @@
-"""Only a due timer or an explicitly confirmed device may request a save."""
+"""Only an eligible timer, instant opt-in or confirmed device may request a save."""
 import json
 import math
 import os
@@ -97,8 +97,14 @@ def targets():
     if not selected:
         return {}
     colours = palette.read(config.SCHEME)
-    return {name: palette.colour(colours, settings).lower()
-            for name, settings in selected.items() if settings.get("enabled", True)}
+    result = {}
+    for name, settings in selected.items():
+        if settings.get("enabled", True):
+            interval = settings.get("persist_interval")
+            if interval == "instant":
+                interval = 0
+            result[name] = (palette.colour(colours, settings).lower(), interval)
+    return result
 
 
 def supported(device, devices):
@@ -106,17 +112,17 @@ def supported(device, devices):
             sum(d.name == device.name or d.identity == device.identity for d in devices) == 1)
 
 
-def delay(row):
+def delay(row, stable, limit):
     age = time.monotonic() - row["since"]
-    cooldown = LIMIT - (time.time() - row["last_attempt"]) if "last_attempt" in row else 0
-    return max(0, STABLE - age, cooldown)
+    cooldown = limit - (time.time() - row["last_attempt"]) if "last_attempt" in row else 0
+    return max(0, stable - age, cooldown)
 
 
-def save(client, device, colour, rows):
+def save(client, device, colour, interval, rows):
     # Recheck live identity and colour after confirmation, before reserving the write.
     current = client.devices()
     if (device not in current or not supported(device, current)
-            or targets().get(device.name) != colour):
+            or targets().get(device.name) != (colour, interval)):
         raise ValueError("Device or palette changed, save cancelled")
     row = rows[device.identity]
     row.update(last_attempt=time.time(), attempted_colour=colour, result="uncertain")
@@ -168,7 +174,8 @@ def evaluate(*, manual=None, due=None, status=False, inspect=False):
     observed = set()
     with sdk.connect() as client:
         devices = client.devices()
-        for name, colour in wanted.items():
+        for name, (colour, interval) in wanted.items():
+            stable, limit = (STABLE, LIMIT) if interval is None else (interval, interval)
             if manual is not None and name != manual:
                 continue
             matches = [d for d in devices if d.name == name]
@@ -188,28 +195,28 @@ def evaluate(*, manual=None, due=None, status=False, inspect=False):
             if (not tracking or row.get("candidate") != colour or row.get("boot") != BOOT
                     or not 0 <= row.get("since", -1) <= time.monotonic()):
                 row.update(candidate=colour, since=time.monotonic(), boot=BOOT)
-            wait = delay(row)
+            wait = delay(row, stable, limit)
             if status:
                 print(name, "#" + colour, "last saved", row.get("last_saved", "none"),
                       row.get("result", "no attempt"), "stable seconds", int(time.monotonic()-row["since"]),
-                      "eligibility delay", math.ceil(wait))
+                      "stability", stable, "cooldown", limit, "eligibility delay", math.ceil(wait))
                 continue
             if row.get("last_saved") == colour and row.get("result") == "acknowledged":
                 print(name, "already saved")
                 continue
             if manual is not None:
-                if "last_attempt" in row and time.time() - row["last_attempt"] < LIMIT:
-                    raise ValueError("24-hour write cooldown active")
+                if "last_attempt" in row and time.time() - row["last_attempt"] < limit:
+                    raise ValueError(f"{limit}-second write cooldown active")
                 if input(f"Write #{colour} to {name} controller flash? Type SAVE: ") != "SAVE":
                     print("Cancelled")
                     return
             elif row.get("result") == "uncertain" and row.get("attempted_colour") == colour:
                 print(name, "previous save uncertain, inspect hardware before manual retry")
                 continue
-            elif due is None or wait:
+            elif wait or (due is None and stable > 0):
                 pending.append(wait)
                 continue
-            save(client, device, colour, rows)
+            save(client, device, colour, interval, rows)
     if not status and manual is None:
         for identity in rows.keys() - observed:
             rows[identity]["boot"] = ""
