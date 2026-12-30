@@ -29,9 +29,11 @@ The controller needs a unique serial number or motherboard identity. Its active 
 
 ## Set the save interval
 
-With `persist = true`, put **one** of these lines in the same device table.
+With `persist = true`, add one interval setting to the existing device table. The full example below replaces the previous example.
 
 ```toml
+[devices."Example controller"]
+persist = true
 persist_interval = 600       # 10 minutes
 # persist_interval = "instant"
 ```
@@ -53,3 +55,5 @@ Check the target and type `SAVE` only if you accept the write. This skips the st
 Even an acknowledged request does not prove that firmware retained the colour. To check retention, shut down normally and observe the LEDs on the next cold boot before the desktop or another lighting tool can reapply a colour. Record the controller model, firmware, mode and observed behaviour. Treat retention as unverified until you have tested it on that device.
 
 Disabling sync or removing the package cannot restore a previous onboard preset. Use your controller’s own settings to restore it.
+
+[Wiki home](README.md)

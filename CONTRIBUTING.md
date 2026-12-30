@@ -17,6 +17,6 @@ Keep hardware out of automated tests. Use temporary XDG directories and mocked O
 
 ## Submit a change
 
-Explain the observed failure or missing behaviour, how to reproduce it and which checks passed. Include a test for changed behaviour. Separate simulated results from physical tests and identify any hardware you could not check. Update the README for CLI or configuration changes.
+Explain the observed failure or missing behaviour, how to reproduce it and which checks passed. Include a test for changed behaviour. Separate simulated results from physical tests and identify any hardware you could not check. Update the relevant [wiki pages](docs/README.md) and example TOML when commands or settings change. Keep the README focused on first sync.
 
 New backend proposals should identify hardware, a reproducible discovery mechanism, colour control and a way to prevent two controllers from writing to the same device.

@@ -22,3 +22,5 @@ The AIO appeared as part of the motherboard lighting. Fans on the same controlle
 Devices with identical names share the same configuration. New devices inherit defaults on the next sync. Devices visible only through another backend are outside v0.1.
 
 [Report a device](../CONTRIBUTING.md) even if only some of its zones responded.
+
+[Wiki home](README.md)

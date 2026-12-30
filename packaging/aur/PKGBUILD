@@ -10,7 +10,7 @@ depends=('python>=3.11' 'openrgb>=1.1' 'systemd')
 makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 optdepends=('caelestia-cli: generate the Caelestia palette')
 source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
-sha256sums=('4703d261d430f751cd5c13d0dbd727d6af103e428c71009a35e7694d073e79c4')
+sha256sums=('432e07ea98d191caafa69493291774750aff7a388cfcfb5c50521a393c3d812f')
 
 build() {
     cd "$pkgname-$pkgver"
@@ -27,7 +27,8 @@ package() {
     python -m installer --destdir="$pkgdir" dist/*.whl
     install -Dm644 systemd/caelestia-rgb.{service,path} -t "$pkgdir/usr/lib/systemd/user/"
     install -Dm755 systemd/caelestia-rgb-resume "$pkgdir/usr/lib/systemd/system-sleep/caelestia-rgb"
-    install -Dm644 config/config.example.toml README.md -t "$pkgdir/usr/share/doc/$pkgname/"
-    install -Dm644 docs/{compatibility,persistence}.md -t "$pkgdir/usr/share/doc/$pkgname/docs/"
+    install -Dm644 config/config.example.toml README.md CONTRIBUTING.md -t "$pkgdir/usr/share/doc/$pkgname/"
+    install -Dm644 docs/*.md -t "$pkgdir/usr/share/doc/$pkgname/docs/"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    ln -s "../../licenses/$pkgname/LICENSE" "$pkgdir/usr/share/doc/$pkgname/LICENSE"
 }
