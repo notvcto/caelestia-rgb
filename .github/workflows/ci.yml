@@ -11,8 +11,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m unittest discover -s tests -v
-      - run: python scripts/test_release_docs.py
       - run: |
           python -m pip wheel --no-deps . -w dist
           python -m pip install dist/*.whl
@@ -20,6 +18,8 @@ jobs:
           caelestia-rgb --help
           python -c 'import tomllib; tomllib.load(open("config/config.example.toml", "rb"))'
 
+      - run: python -m unittest discover -s tests -v
+      - run: python scripts/test_release_docs.py
       - name: Preview against simulated devices
         run: |
           export XDG_CONFIG_HOME="$RUNNER_TEMP/config" XDG_STATE_HOME="$RUNNER_TEMP/state"
@@ -35,7 +35,7 @@ jobs:
     container: archlinux:base-devel
     steps:
       - run: |
-          pacman -Syu --needed --noconfirm git python python-build python-installer python-setuptools python-wheel openrgb systemd namcap
+          pacman -Syu --needed --noconfirm git python python-textual python-tomlkit python-build python-installer python-setuptools python-wheel openrgb systemd namcap
           useradd -m builder
       - uses: actions/checkout@v4
       - run: |

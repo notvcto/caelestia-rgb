@@ -19,7 +19,7 @@ The be quiet! AIO and Fractal case fans followed the same motherboard colour. Th
 3. Use `caelestia-rgb preview` to inspect assignments. Exclude devices you want to leave alone before applying anything.
 4. Run `caelestia-rgb sync` and check which lights actually change. Record the software versions, device model and observed result.
 
-Devices with identical names share the same configuration. New devices inherit defaults on the next sync. Only devices detected by OpenRGB participate.
+Devices with identical names share settings by default. See [device identities](identities.md). The table above covers ordinary sync. Live calibration and duplicate-device handling still need physical verification. New devices inherit defaults on the next sync. Only devices detected by OpenRGB participate.
 
 [Report a device](../CONTRIBUTING.md) even if only some of its zones responded.
 

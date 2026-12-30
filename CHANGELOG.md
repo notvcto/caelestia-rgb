@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — Calibration (unreleased)
+
+- Match LEDs in the guided terminal editor or tune brightness, channel gain, gamma, black point, white balance and selective hue corrections directly.
+- Save named lighting profiles while keeping hardware exclusions and persistence settings in the base configuration.
+- Distinguish identical devices when OpenRGB provides a reliable identity.
+- Inspect the current palette with `caelestia-rgb colours`. Existing configurations retain their previous colours.
+
 ## 0.2.0 (2026-12-30)
 
 - Configure both persistence waits per device with `persist_interval` in seconds or `"instant"`.

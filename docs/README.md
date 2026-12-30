@@ -2,12 +2,16 @@
 
 *Choose what lights up, which palette colours to use and when to save them.*
 
-Check your installed version with `caelestia-rgb --version`. Zones and onboard saves require 0.2.0 or later. For older versions, open the README at the matching [release tag](https://github.com/notvcto/caelestia-rgb/tags).
+Check your installed version with `caelestia-rgb --version`. Calibration, profiles and individual device identities require 0.3.0 or later. Zones and onboard saves require 0.2.0 or later. For older versions, open the README at the matching [release tag](https://github.com/notvcto/caelestia-rgb/tags).
 
 | I want to… | Start here |
 | --- | --- |
 | Install or remove the package | [Getting started](../README.md) |
 | Find a setting, exclude a device or tune saturation | [Configuration](configuration.md) |
+| Match LEDs or fix difficult colours | [Calibration and hue corrections](calibration.md) |
+| Understand why previews are screen-only | [Live previews](previews.md) |
+| Save and switch lighting looks | [Profiles](profiles.md) |
+| Tell identical controllers apart | [Device identities](identities.md) |
 | Assign different colours to headers | [Zones](zones.md) |
 | Keep lighting through a cold boot | [Onboard persistence](persistence.md) |
 | Check which hardware has been tested | [Compatibility](compatibility.md) |

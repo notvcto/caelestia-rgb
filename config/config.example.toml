@@ -16,3 +16,18 @@ saturation = 1.0
 # Configuring zones disables onboard saves for this device.
 # [devices."MSI PRO B650M-A WIFI (MS-7D77)".zones.JRAINBOW2]
 # colour = "secondary"
+
+# Match the brightness of a keyboard to your case. See docs/calibration.md.
+# [devices."Example keyboard"]
+# brightness = 0.6
+# gain = [1.0, 0.95, 1.0]
+# gamma = [1.0, 1.0, 1.0]
+# black_point = [0.0, 0.0, 0.0]
+# temperature = 6500
+
+# Reduce red in yellow tones without changing pure red.
+# [[devices."Example keyboard".hue_corrections]]
+# name = "Warm yellow"
+# hue = 60
+# width = 25
+# gain = [0.9, 1.0, 1.0]

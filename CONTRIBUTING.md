@@ -4,9 +4,10 @@ Hardware reports help even when you have no code to submit. Compare discovery, t
 
 ## Test from the checkout
 
-Use Python 3.11 or later. Run these commands from the repository root.
+Use Python 3.11 or later in a virtual environment. Run these commands from the repository root.
 
 ```sh
+python -m pip install .
 python -m unittest discover -s tests -v
 python -m caelestia_rgb --help
 ```

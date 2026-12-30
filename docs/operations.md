@@ -3,6 +3,9 @@
 | Command | Use it to |
 | --- | --- |
 | `caelestia-rgb list` | Find device names and lighting modes |
+| `caelestia-rgb colours` | Inspect available Caelestia palette keys |
+| `caelestia-rgb calibrate` | [Match devices visually](calibration.md) |
+| `caelestia-rgb profile list` | Check the active [profile](profiles.md) |
 | `caelestia-rgb preview` | Inspect the colours without setting LEDs |
 | `caelestia-rgb sync` | Apply the current palette now, including newly connected hardware |
 | `caelestia-rgb doctor` | Check prerequisites and session integration |
@@ -17,6 +20,7 @@
 flowchart LR
     A[Caelestia scheme.json] --> P[systemd user path]
     B[config.toml] --> P
+    C[Profiles and active selection] --> P
     P --> S[caelestia-rgb sync]
     L[Graphical login] --> S
     R[System resume] --> P
@@ -24,7 +28,7 @@ flowchart LR
     O --> H[Compatible devices]
 ```
 
-The Arch package installs a system sleep hook that touches `/run/caelestia-rgb-resume` after wake. The user watcher sees the change and reapplies the palette even when the wallpaper stayed the same. OpenRGB still runs as your desktop user. After upgrading from 0.1.0, run `systemctl --user daemon-reload` and `systemctl --user restart caelestia-rgb.path` if automatic sync was enabled.
+The Arch package installs a system sleep hook that touches `/run/caelestia-rgb-resume` after wake. The user watcher sees the change and reapplies the palette even when the wallpaper stayed the same. OpenRGB still runs as your desktop user. After upgrading to 0.3.0, run `systemctl --user daemon-reload` and `systemctl --user restart caelestia-rgb.path` if automatic sync was enabled.
 
 Caelestia saves the palette in `~/.local/state/caelestia/scheme.json`. The state and configuration paths respect `XDG_STATE_HOME` and `XDG_CONFIG_HOME`. The user service runs once per activation and exits. New devices join on the next sync. No extra application daemon runs between changes.
 
@@ -39,6 +43,8 @@ systemctl --user status caelestia-rgb.path
 journalctl --user -b -u caelestia-rgb.service
 ```
 
+- **Preview stays on screen.** Check the local SDK server and [preview requirements](previews.md).
+- **An edit to the base colour has no effect.** Check `caelestia-rgb profile list` and return to the base look with `caelestia-rgb profile base`.
 - **Missing device.** Check `openrgb --list-detailed` as your normal user. If OpenRGB cannot access the device, check its supported hardware and distribution udev rules before retrying.
 - **Missing palette.** Select a Caelestia scheme and run `caelestia-rgb sync`.
 - **Device detected but unchanged.** Check the available modes, exclusions and other RGB applications that might overwrite the colour. Check your controller’s zone configuration in OpenRGB.

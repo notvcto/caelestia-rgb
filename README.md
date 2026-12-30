@@ -35,6 +35,12 @@ Setup applies the palette immediately and enables automatic updates. It can repl
 enabled = false
 ```
 
+## Match your lighting
+
+If the same colour looks different on your keyboard and case, run `caelestia-rgb calibrate` for guided matching. Use `caelestia-rgb calibrate --advanced` for individual channels and hue corrections. These commands require v0.3.0 or later.
+
+[Live previews](docs/previews.md) depend on controller capabilities. Use `caelestia-rgb calibrate --offline` for screen-only adjustment. See [calibration](docs/calibration.md), [profiles](docs/profiles.md) and [identical devices](docs/identities.md).
+
 ## Documentation
 
 Start with the [GitHub Wiki](https://github.com/notvcto/caelestia-rgb/wiki) or the [versioned guides](docs/README.md). Jump to [configuration](docs/configuration.md), [zones](docs/zones.md), [persistence](docs/persistence.md), [hardware compatibility](docs/compatibility.md) or [troubleshooting](docs/operations.md#troubleshooting).
@@ -46,12 +52,14 @@ caelestia-rgb disable
 sudo pacman -Rns caelestia-rgb
 ```
 
-Remove any manual login and hook commands you added. The package leaves your personal configuration in place. Delete `~/.config/caelestia-rgb/config.toml` separately if you no longer need it.
+Remove any manual login and hook commands you added. The package leaves your personal configuration in place. Keep your profiles and persistence history if you plan to reinstall.
 
 ## Contributing
 
 [Hardware reports and test instructions](CONTRIBUTING.md) explain how to contribute without exposing serial numbers or personal paths.
 
-Built around [Caelestia](https://github.com/caelestia-dots/cli) and [OpenRGB](https://openrgb.org/). For an alternative with interactive calibration, see [caelestia-rgb-sync](https://github.com/FoxlikeCreature/caelestia-rgb-sync).
+## Acknowledgements
+
+Built around [Caelestia](https://github.com/caelestia-dots/cli) and [OpenRGB](https://openrgb.org/). Thanks to FoxlikeCreature for the interactive calibration work in [caelestia-rgb-sync](https://github.com/FoxlikeCreature/caelestia-rgb-sync).
 
 [MIT license](LICENSE)

@@ -29,6 +29,8 @@ enabled = false
 | `saturation` | `1.0` | Nonnegative multiplier, capped at full saturation after multiplication |
 | `saturation_override` | Unset | Absolute saturation from `0.0` to `1.0` |
 
+See [calibration](calibration.md) for brightness, RGB gain, gamma, black point, temperature and hue corrections. [Profiles](profiles.md) can replace the active appearance.
+
 **Device-only settings** in 0.2.0 or later
 
 | Setting | Default | Meaning |
@@ -41,7 +43,7 @@ enabled = false
 
 Each device inherits the defaults. A device’s saturation setting replaces the inherited one. Pick only one saturation setting per table. Unknown settings or invalid values stop the sync before it changes lighting.
 
-Devices with identical names share settings. To opt in only selected devices, set `enabled = false` under `[defaults]` and `enabled = true` under each device you want to control.
+Devices with identical names share settings unless you configure [individual identities](identities.md). To opt in only selected devices, set `enabled = false` under `[defaults]` and `enabled = true` under each device you want to control.
 
 ## When everything looks white
 
@@ -57,11 +59,7 @@ Both adjustments preserve HSV hue and value. Neutral greys stay neutral. Use `pr
 
 ## Find available colours
 
-The keys depend on your current scheme. Use Python to print the six-digit RGB entries you can reference by name.
-
-```sh
-python -c 'import json,re,sys; print(*(k for k,v in json.load(sys.stdin)["colours"].items() if isinstance(v,str) and re.fullmatch("#?[0-9A-Fa-f]{6}",v)), sep="\n")' < "${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/scheme.json"
-```
+The keys depend on your current scheme. Run `caelestia-rgb colours` to list available palette keys.
 
 The configuration path respects `XDG_CONFIG_HOME`. Use `caelestia-rgb preview` to check the resolved assignments.
 

@@ -10,7 +10,7 @@ colour = "primary"
 colour = "secondary"
 ```
 
-Zones inherit the device settings. Override `colour`, `saturation` or `saturation_override` individually. Unlisted zones keep the device colour. Use quotes around names with spaces. Run `caelestia-rgb preview` to check assignments. Unknown or duplicate zone names stop the sync before any lighting commands.
+Zones inherit the device settings. Override `colour`, `saturation`, `saturation_override` or [calibration adjustments](calibration.md) individually. Unlisted zones keep the device colour. Use quotes around names with spaces. Run `caelestia-rgb preview` to check assignments. Unknown or duplicate zone names stop the sync before any lighting commands.
 
 Zone colours work only when the selected OpenRGB mode supports per-LED control and the zone has LEDs configured. Some controllers mirror headers. The tool never resizes zones. A device with zone overrides skips onboard saves, including manual saves, until you remove the overrides. Its previous onboard preset remains intact.
 

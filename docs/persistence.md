@@ -25,7 +25,7 @@ persist = true
 
 This enables **automatic onboard writes**. Ordinary colour sync still uses the OpenRGB CLI. A transient systemd user timer allows the colour to settle for 30 minutes before a save attempt. Set `persist = false` or remove the option to opt out.
 
-The controller needs a unique serial number or motherboard identity. Its active mode must be Static and advertise manual saving without automatic saving. The LEDs must report one uniform colour matching the resolved palette colour after saturation adjustments. If these checks fail, review `persist --status` and `preview` instead of forcing a write.
+The controller needs a unique serial number or motherboard identity. Its active mode must be Static and advertise manual saving without automatic saving. The LEDs must report one uniform colour matching the resolved palette colour after all calibration adjustments. Switching a [profile](profiles.md) can trigger a write on opted-in devices, including immediately when the interval is zero. If these checks fail, review `persist --status` and `preview` instead of forcing a write.
 
 ## Set the save interval
 
