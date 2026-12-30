@@ -1,6 +1,7 @@
 """Per-operation OpenRGB SDK ownership for Linux desktop sessions."""
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from threading import Event
 import fcntl
 import os
 from pathlib import Path
@@ -42,6 +43,7 @@ class Endpoint:
     owned: bool = False
     child: subprocess.Popen | None = None
     deadline: float | None = None
+    wrote: Event = field(default_factory=Event, compare=False, repr=False)
 
     def check(self):
         if self.owned and not self._listening():
@@ -187,7 +189,13 @@ def session(settings, allow_start=True):
                     if attempt == 2:
                         raise
                     continue
-                yield endpoint
+                try:
+                    yield endpoint
+                finally:
+                    # shortcut: SDK readback can precede physical LED updates.
+                    # Replace this MSI-tested grace period if OpenRGB adds a flush ACK.
+                    if endpoint.wrote.is_set() and child.poll() is None:
+                        time.sleep(2)
                 return
             finally:
                 _stop(child)

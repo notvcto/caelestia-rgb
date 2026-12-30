@@ -46,3 +46,5 @@ A successful connection alone cannot guarantee a safe [live preview](previews.md
 In a read-only check on OpenRGB 1.1, the CLI client listed two physical controllers twice. Disabling local detection returned an empty list. Managed sessions therefore discover devices and apply colours through the same SDK endpoint. A lost connection cannot silently switch a managed write to local CLI detection.
 
 The active mode controls live preview eligibility. Ordinary sync can select a compatible volatile Static or Direct mode. A freshly started server can report a different active mode from a previous session. A delayed flash save skips the write if it cannot verify the expected active mode and colour.
+
+After a lighting write, an owned server stays alive for two extra seconds so slow controllers can finish updating. SDK readback alone cannot confirm the physical LED colour. Read-only diagnostics skip this delay.

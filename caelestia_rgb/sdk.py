@@ -32,14 +32,15 @@ def connect(endpoint=None):
         raise ConnectionError(f"No OpenRGB SDK server on 127.0.0.1:{endpoint.port}") from error
     with sock as connection:
         endpoint.check()
-        client = Client(connection, deadline)
+        client = Client(connection, deadline, endpoint)
         client.request(VERSION, body=WORD.pack(6))
         client.request(CLIENT_NAME, body=b"caelestia-rgb\0")
         yield client
 
 
 class Client:
-    def __init__(self, sock, deadline=None):
+    def __init__(self, sock, deadline=None, endpoint=None):
+        self.endpoint = endpoint
         self.deadline = deadline
         self.sock = sock
 
@@ -64,6 +65,8 @@ class Client:
         if remaining <= 0:
             raise TimeoutError("OpenRGB SDK deadline exceeded")
         self.sock.settimeout(remaining)
+        if self.endpoint and kind in (1050, 1101, SAVE):
+            self.endpoint.wrote.set()
         self.sock.sendall(HEADER.pack(b"ORGB", target, kind, len(body)) + body)
         reply = None
         while True:

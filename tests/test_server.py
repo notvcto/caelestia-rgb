@@ -97,3 +97,15 @@ class Sessions(TestCase):
         server._stop(child)
         child.kill.assert_called_once()
         self.assertEqual(child.wait.call_count, 2)
+
+    @patch.object(server, "_ready")
+    @patch.object(server.time, "sleep")
+    def test_grace_only_after_writes(self, sleep, ready):
+        self.connect.side_effect = ConnectionRefusedError
+        with server.session({}):
+            pass
+        sleep.assert_not_called()
+        with server.session({}) as endpoint:
+            endpoint.wrote.set()
+        sleep.assert_called_once_with(2)
+        self.assertEqual(self.launch.return_value.terminate.call_count, 2)
