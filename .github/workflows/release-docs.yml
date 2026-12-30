@@ -1,0 +1,48 @@
+name: Release documentation
+on:
+  release:
+    types: [published, released]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release-docs
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Sync the latest stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          gh auth setup-git
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/release.json"
+          tag=$(jq -r .tag_name "$RUNNER_TEMP/release.json")
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          docs="$RUNNER_TEMP/guides"
+          mkdir "$docs"
+          git fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+          git archive "$tag" docs | tar -x -C "$docs"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            test "v$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')" = "$tag"
+            docs=.
+          fi
+          wiki="$RUNNER_TEMP/wiki"
+          git clone "https://github.com/$GITHUB_REPOSITORY.wiki.git" "$wiki"
+          python3 scripts/release_docs.py "$docs/docs" "$wiki" < "$RUNNER_TEMP/release.json"
+          git -C "$wiki" add -- '*.md'
+          if ! git -C "$wiki" diff --cached --quiet; then
+            git -C "$wiki" commit -m "Sync documentation for $tag"
+            git -C "$wiki" push origin HEAD
+          fi
+          if ! git diff --quiet -- README.md; then
+            git commit -m "docs: link latest release $tag" -- README.md
+            git push origin HEAD:main
+          fi

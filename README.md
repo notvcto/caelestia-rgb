@@ -1,5 +1,7 @@
 # caelestia-rgb
 
+<!-- latest-release --> **Latest release** [caelestia-rgb 0.2.0](https://github.com/notvcto/caelestia-rgb/releases/tag/v0.2.0)
+
 *Your wallpaper already sets the colours on your desktop. Give your keyboard, case lighting and other OpenRGB devices the same palette.*
 
 By default, every compatible device gets Caelestia’s exact `primary` colour. Set a different palette key per device, tune washed-out LEDs or leave individual devices alone. A systemd user unit runs the sync at login, after resume and when the palette or configuration changes.
@@ -8,7 +10,7 @@ By default, every compatible device gets Caelestia’s exact `primary` colour. S
 
 Use Python 3.11+, OpenRGB 1.1+, systemd and a working Caelestia installation. Run OpenRGB as your desktop user. Start by choosing a wallpaper in Caelestia so it saves a palette.
 
-[Download the latest Arch package](https://github.com/notvcto/caelestia-rgb/releases/latest) and follow the release instructions. Version 0.2.0 adds named zones and optional onboard saves.
+[Download the latest Arch package](https://github.com/notvcto/caelestia-rgb/releases/latest) and follow the release instructions.
 
 **From this checkout**, install Arch’s `base-devel` group and run the following from the repository root.
 
