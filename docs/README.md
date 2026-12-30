@@ -2,7 +2,7 @@
 
 *Choose what lights up, which palette colours to use and when to save them.*
 
-These pages follow `main`. Run `caelestia-rgb --version` first. **Zones and onboard saves require the 0.2 development build.** The [0.1.1 guide](https://github.com/notvcto/caelestia-rgb/blob/v0.1.1/README.md) covers the current stable release.
+These pages follow `main`. Run `caelestia-rgb --version` first. **Zones and onboard saves require 0.2.0 or later.** The [0.1.1 guide](https://github.com/notvcto/caelestia-rgb/blob/v0.1.1/README.md) covers the previous release.
 
 | I want to… | Start here |
 | --- | --- |

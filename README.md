@@ -8,7 +8,7 @@ By default, every compatible device gets Caelestia’s exact `primary` colour. S
 
 Use Python 3.11+, OpenRGB 1.1+, systemd and a working Caelestia installation. Run OpenRGB as your desktop user. Start by choosing a wallpaper in Caelestia so it saves a palette.
 
-[Download the latest Arch package](https://github.com/notvcto/caelestia-rgb/releases/latest) and follow the release instructions. The stable 0.1.1 release supports device colours and saturation. Build from `main` for zones and onboard saves.
+[Download the latest Arch package](https://github.com/notvcto/caelestia-rgb/releases/latest) and follow the release instructions. Version 0.2.0 adds named zones and optional onboard saves.
 
 **From this checkout**, install Arch’s `base-devel` group and run the following from the repository root.
 

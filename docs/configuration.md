@@ -29,7 +29,7 @@ enabled = false
 | `saturation` | `1.0` | Nonnegative multiplier, capped at full saturation after multiplication |
 | `saturation_override` | Unset | Absolute saturation from `0.0` to `1.0` |
 
-**Device-only settings** in the 0.2 development build
+**Device-only settings** in 0.2.0 or later
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
