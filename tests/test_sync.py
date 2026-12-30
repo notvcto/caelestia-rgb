@@ -49,3 +49,33 @@ class Sync(TestCase):
         with self.assertRaises(ValueError):
             sync.run()
         self.apply.assert_not_called()
+
+    @patch("caelestia_rgb.server.session")
+    def test_plain_sync_never_launches_server(self, session):
+        sync.run()
+        session.assert_not_called()
+        self.apply.assert_called_once()
+
+    @patch("caelestia_rgb.server.session")
+    def test_disabled_does_not_launch(self, session):
+        config.CONFIG.write_text('[openrgb]\nserver="disabled"\n[devices.a]\npersist=true')
+        with patch("caelestia_rgb.persistence.cancel"), patch("caelestia_rgb.persistence.evaluate") as evaluate:
+            sync.run()
+            evaluate.assert_not_called()
+        session.assert_not_called()
+        self.apply.assert_called_once()
+
+    @patch("caelestia_rgb.server.competitor", return_value=True)
+    @patch("caelestia_rgb.server.session")
+    def test_competitor(self, session, competitor):
+        config.CONFIG.write_text('[devices.a]\npersist=true')
+        session.side_effect = sync.server.Unavailable("busy")
+        with self.assertRaises(sync.server.Unavailable):
+            sync.run()
+        self.apply.assert_not_called()
+
+    @patch("caelestia_rgb.server.session")
+    def test_stale_timer(self, session):
+        with patch("sys.argv", ["caelestia-rgb", "persist", "--due", "old"]):
+            self.assertEqual(cli.main(), 0)
+        session.assert_not_called()

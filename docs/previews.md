@@ -2,7 +2,7 @@
 
 Use `caelestia-rgb preview` to inspect the final colours without changing any LEDs. Use `caelestia-rgb calibrate --offline` to tune settings on screen. Saving a configuration may trigger automatic synchronization.
 
-For live calibration start the OpenRGB SDK server locally on `127.0.0.1:6742` as your desktop user. Use OpenRGB 1.1 with protocol 6. Keep other lighting editors closed. The program never starts the server for you.
+Live calibration uses the [local OpenRGB server](server.md). By default the editor starts one when needed. Keep other lighting editors closed.
 
 ## When the preview stays on screen
 

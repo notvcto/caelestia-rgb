@@ -2,15 +2,16 @@ import argparse
 import os
 import subprocess
 import sys
+import time
 
-from . import __version__, config, openrgb, palette, persistence, sync, profiles
+from . import __version__, config, openrgb, palette, persistence, sync, profiles, server
 
 UNITS = ("caelestia-rgb.path", "caelestia-rgb.service")
 ERRORS = (ValueError, OSError, subprocess.SubprocessError, KeyError, OverflowError, EOFError)
 
 
 def systemctl(*args):
-    subprocess.run(["systemctl", "--user", *args], check=True, timeout=85)
+    subprocess.run(["systemctl", "--user", *args], check=True, timeout=160)
 
 
 def listing(capabilities=False):
@@ -43,7 +44,27 @@ def preview_support():
               else "Screen only · need unique identity and active volatile Static or Direct mode")
 
 
-def doctor():
+def doctor(test_server=False):
+    settings = profiles.server_settings()
+    print("Server policy", settings["server"], "· preferred endpoint", f"127.0.0.1:{settings['port']}")
+    if test_server:
+        from . import sdk
+        with sync.locked():
+            sync.require_idle()
+            started = time.monotonic()
+            with server.session(settings) as endpoint:
+                print("Temporary" if endpoint.owned else "Existing", "OpenRGB SDK", endpoint.port)
+                with sdk.connect(endpoint) as client:
+                    inventory = client.devices()
+                known = openrgb.unique(inventory)
+                print(len(inventory), "controllers detected")
+                for device in inventory:
+                    mode = device.sync_modes[0][0] if device.sync_modes else "unsupported"
+                    live = "live preview" if device.binding in known and device.pixels else "screen only"
+                    print(device.name, "· active", device.active_mode, "· sync", mode, "·", live)
+                print(f"Discovery took {time.monotonic() - started:.2f}s")
+            print("Temporary server stopped" if endpoint.owned else "Existing server left running")
+        return 0
     failed = False
     print("Active profile", profiles.active() or "(base)")
     for name, check in (
@@ -100,7 +121,9 @@ def main():
                "disable": disable}
     commands = parser.add_subparsers(dest="command")
     for name in actions:
-        commands.add_parser(name)
+        sub = commands.add_parser(name)
+        if name == "doctor":
+            sub.add_argument("--test-server", action="store_true")
     options = commands.add_parser("persist").add_mutually_exclusive_group(required=True)
     options.add_argument("--status", action="store_true")
     options.add_argument("--device", metavar="NAME")
@@ -127,9 +150,11 @@ def main():
     if not command:
         parser.print_help()
         return 0
-    if os.geteuid() == 0 and command in ("setup", "sync", "disable", "persist", "calibrate", "profile"):
+    if os.geteuid() == 0 and (command in ("setup", "sync", "disable", "persist", "calibrate", "profile") or getattr(args, "test_server", False)):
         parser.error("Run as your desktop user")
     try:
+        if command == "doctor":
+            return doctor(args.test_server)
         if command == "profile":
             profiles.command(args)
             return 0
@@ -161,7 +186,16 @@ def main():
                     if args.due is not None and sync.busy(defer=True):
                         return 0
                     sync.require_idle()
-                    persistence.evaluate(manual=args.device, due=args.due)
+                    if args.due is not None:
+                        timer = persistence.timer_file()
+                        if not timer.exists() or timer.read_text() != args.due:
+                            return 0
+                    wanted = persistence.targets()
+                    if args.device is not None and args.device not in wanted:
+                        raise ValueError("Persistence is not enabled for this device")
+                    if wanted:
+                        with server.session(profiles.server_settings()) as endpoint:
+                            persistence.evaluate(manual=args.device, due=args.due, endpoint=endpoint)
             return 0
         result = actions[command]()
         return result if isinstance(result, int) else 0

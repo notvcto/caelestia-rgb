@@ -19,6 +19,7 @@ class Controller:
     pixels: tuple = ()
     mode_header: bytes = b""
     active_mode: str = ""
+    sync_modes: tuple = ()
 
     def span(self, zone):
         if not self.pixels:
@@ -86,8 +87,11 @@ def parse(id: int, data: bytes) -> Controller:
         raise ValueError("Invalid controller name or mode")
     chosen = None
     static_flags = None
+    modes = []
     for index in range(count):
         item = mode()
+        if item[0] in ("Static", "Direct") and not item[1] & 0x200:
+            modes.append((item[0], item[2], len(item[3]), pack("<II", len(item[4])+8, index) + item[4]))
         if item[0] == "Static":
             static_flags = item[1]
         if active == index:
@@ -172,5 +176,12 @@ def parse(id: int, data: bytes) -> Controller:
             elif source == 2 and chosen[3]:
                 live = tuple(chosen[3])
                 header = pack("<II", len(raw) + 8, active) + raw[:-4*len(live)]
+    usable = []
+    if not independent:
+        for label, source, count, packet in modes:
+            if source == 1 and leds and len(pixels) == leds:
+                usable.append((label, leds, packet, b""))
+            elif source == 2 and count:
+                usable.append((label, count, packet, packet[:-4*count]))
     return Controller(id, name, identity, bool(payload), colour, payload, reason,
-                      binding, tuple(zones), live, header, chosen[0] if chosen else "")
+                      binding, tuple(zones), live, header, chosen[0] if chosen else "", tuple(sorted(usable, reverse=True)))

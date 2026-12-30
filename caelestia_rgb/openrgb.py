@@ -24,7 +24,15 @@ def _run(args: list[str]) -> str:
     ).stdout
 
 
-def discover() -> list[Device]:
+def discover(endpoint=None) -> list[Device]:
+    if endpoint is not None:
+        from . import sdk
+        with sdk.connect(endpoint) as client:
+            inventory = client.devices()
+        known = unique(inventory)
+        return [Device(d.id, d.name, d.sync_modes[0][0] if d.sync_modes else None,
+                       tuple(z for z, _ in d.zones), identity=d.binding if d.binding in known else "")
+                for d in inventory]
     devices = []
     seen = set()
     current = None
@@ -47,10 +55,12 @@ def discover() -> list[Device]:
     return devices
 
 
-def apply(assignments: list[tuple[Device, str]]) -> None:
+def apply(assignments: list[tuple[Device, str]], endpoint=None) -> None:
+    if endpoint is not None:
+        return managed_apply(assignments, endpoint)
     bound = [(d, c) for d, c in assignments if d.identity]
     if bound:
-        bound_apply(bound)
+        bound_apply(bound, endpoint)
         assignments = [(d, c) for d, c in assignments if not d.identity]
     args = []
     for device, colour in assignments:
@@ -73,11 +83,13 @@ def unique(controllers):
             sum(other.binding == d.binding for other in controllers) == 1}
 
 
-def identify(devices):
+def identify(devices, endpoint=None):
     """Never correlate duplicate CLI devices with SDK controllers by ordinal."""
+    if endpoint is not None:
+        return devices
     from . import sdk
     try:
-        with sdk.connect() as client:
+        with sdk.connect(endpoint) as client:
             inventory = client.devices()
     except (ValueError, OSError):
         return [replace(d, identity='') for d in devices]
@@ -95,9 +107,9 @@ def identify(devices):
     return result
 
 
-def bound_apply(assignments):
+def bound_apply(assignments, endpoint=None):
     from . import sdk
-    with sdk.connect() as client:
+    with sdk.connect(endpoint) as client:
         known = unique(client.devices())
         frames = {}
         for target, colour in assignments:
@@ -109,3 +121,36 @@ def bound_apply(assignments):
             frame[span] = [bytes.fromhex(colour)] * (span.stop - span.start)
         for key, frame in frames.items():
             client.paint(known[key], frame)
+
+
+def managed_apply(assignments, endpoint):
+    """Managed sessions must never fall back to local CLI detection."""
+    from . import sdk
+    with sdk.connect(endpoint) as client:
+        inventory = client.devices()
+        known = unique(inventory)
+        current = {d.id: d for d in inventory}
+        frames = {}
+        for target, colour in assignments:
+            d = current.get(target.index)
+            if (not d or d.name != target.name or target.zones != tuple(z for z, _ in d.zones)
+                    or (target.identity and known.get(target.identity) != d)
+                    or not re.fullmatch(r"[0-9a-fA-F]{6}", colour)):
+                raise ValueError("OpenRGB target changed during sync")
+            if d.id not in frames:
+                mode = next((m for m in d.sync_modes if target.zone is None or not m[3]), None)
+                if not mode:
+                    raise ValueError(f"{d.name}: no compatible volatile mode")
+                label, count, packet, header = mode
+                view = replace(d, pixels=(b"\0"*3,)*count, mode_header=header)
+                frames[d.id] = (view, packet if not header and label != d.active_mode else None, [None]*count)
+            view, _, frame = frames[d.id]
+            span = view.span(None if target.zone is None else target.zones[target.zone])
+            frame[span] = [bytes.fromhex(colour)] * (span.stop-span.start)
+        for view, switch, frame in frames.values():
+            if None in frame:
+                raise ValueError("Incomplete OpenRGB zone assignment")
+        for view, switch, frame in frames.values():
+            if switch:
+                client.request(1101, view.id, switch)
+            client.paint(view, frame)

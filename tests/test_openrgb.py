@@ -41,3 +41,38 @@ class OpenRGBTests(TestCase):
             with self.assertRaises(ValueError):
                 openrgb.apply([(device, colour)])
         run.assert_not_called()
+
+    @patch("caelestia_rgb.sdk.connect")
+    def test_managed_endpoint(self, connect, run):
+        from caelestia_rgb import controller, server
+        from test_controller import packet
+        endpoint = server.Endpoint(45533)
+        client = connect.return_value.__enter__.return_value
+        client.devices.return_value = [controller.parse(5, packet()[0])]
+        device, = openrgb.discover(endpoint)
+        openrgb.apply([(device, "010203")], endpoint)
+        connect.assert_called_with(endpoint)
+        client.paint.assert_called_once()
+        client.save.assert_not_called()
+        run.assert_not_called()
+
+    @patch("caelestia_rgb.sdk.connect")
+    def test_managed_switch_uses_verified_controller(self, connect, run):
+        from struct import pack
+        from caelestia_rgb import controller, server
+        from test_controller import packet
+        data, raw = packet()
+        start = data.index(raw)
+        body = data[4:start-6] + pack("<HI", 2, 0) + raw.replace(b"Static", b"Moving") + data[start:]
+        board = controller.parse(77, pack("<I", len(body)+4) + body)
+        client = connect.return_value.__enter__.return_value
+        client.devices.return_value = [board]
+        endpoint = server.Endpoint(42000)
+        target, = openrgb.discover(endpoint)
+        openrgb.apply([(target, "112233")], endpoint)
+        client.request.assert_called_once_with(1101, 77, pack("<II", len(raw)+8, 1) + raw)
+        client.save.assert_not_called()
+        client.devices.return_value = []
+        with self.assertRaises(ValueError):
+            openrgb.apply([(target, "112233")], endpoint)
+        run.assert_not_called()

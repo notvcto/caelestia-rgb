@@ -37,10 +37,12 @@ class PreviewTests(TestCase):
         client.devices.return_value = [self.board]
         painted = Event()
         client.paint.side_effect = lambda *_: painted.set()
-        with live.Preview([self.target]) as preview:
+        endpoint = Mock(owned=True)
+        with live.Preview([self.target], endpoint) as preview:
             self.assertIn("Screen only", preview(replace(self.target, identity=""), None, "ff0011"))
-            self.assertEqual(preview(self.target, None, "ff0011"), "Live SDK")
+            self.assertEqual(preview(self.target, None, "ff0011"), "Live SDK · Temporary server")
             self.assertTrue(painted.wait(1))
+        connect.assert_called_once_with(endpoint)
         self.assertEqual(client.paint.call_count, 2)
         client.paint.assert_called_with(self.board, self.board.pixels)
         client.save.assert_not_called()
@@ -64,3 +66,56 @@ class PreviewTests(TestCase):
         with self.assertRaises(ValueError):
             openrgb.apply([(self.target, "010203")])
         client.paint.assert_not_called()
+
+
+class CalibrationSessionTests(TestCase):
+    def setUp(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from types import SimpleNamespace
+        from caelestia_rgb import calibration, config
+
+        root = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.dict("os.environ", XDG_RUNTIME_DIR=str(root)))
+        self.enterContext(patch.object(config, "CONFIG", root / "config.toml"))
+        self.enterContext(patch.object(config, "SCHEME", root / "state/caelestia/scheme.json"))
+        config.SCHEME.parent.mkdir(parents=True)
+        config.SCHEME.write_text('{"colours":{"primary":"ffffff"}}')
+        config.CONFIG.write_text("[devices.Board]")
+        self.enterContext(patch("sys.stdin.isatty", return_value=True))
+        self.enterContext(patch("sys.stdout.isatty", return_value=True))
+        self.session = self.enterContext(patch.object(calibration.server, "session"))
+        self.discover = self.enterContext(patch.object(openrgb, "discover"))
+        self.editor = self.enterContext(patch("caelestia_rgb.ui.run", return_value=None))
+        self.connect = self.enterContext(patch.object(sdk, "connect"))
+        self.args = SimpleNamespace(id=None, zone=None, device=None, offline=False)
+        self.calibration = calibration
+
+    def test_editor_exception_cleans_up_one_session(self):
+        server = self.session.return_value
+        endpoint = server.__enter__.return_value
+        self.discover.return_value = [openrgb.Device(0, "Board", "Static")]
+        self.connect.return_value.__enter__.return_value.devices.return_value = [controller.parse(7, packet()[0])]
+        self.editor.side_effect = KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            self.calibration.run(self.args)
+        self.session.assert_called_once()
+        self.discover.assert_called_once_with(endpoint)
+        self.assertTrue(self.connect.called)
+        for args, _ in self.connect.call_args_list:
+            self.assertEqual(args, (endpoint,))
+        server.__exit__.assert_called_once()
+
+    def test_screen_only_on_startup_failure(self):
+        self.session.return_value.__enter__.side_effect = self.calibration.server.Unavailable("busy")
+        self.calibration.run(self.args)
+        self.discover.assert_not_called()
+        self.connect.assert_not_called()
+        self.assertIn("busy", self.editor.call_args.args[-1]())
+
+    def test_offline_never_probes(self):
+        self.args.offline = True
+        self.calibration.run(self.args)
+        self.discover.assert_not_called()
+        self.session.assert_not_called()
+        self.connect.assert_not_called()

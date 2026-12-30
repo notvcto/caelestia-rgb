@@ -86,9 +86,9 @@ def schedule(delay):
     timer_file().write_text(token)
 
 
-def targets():
+def targets(look=None):
     from . import profiles
-    defaults, overrides, instances = profiles.resolved()
+    defaults, overrides, instances = look or profiles.resolved()
     individual = {item["name"] for item in instances.values()}
     selected = {name: config.resolve(defaults, overrides, name)
                 for name, settings in overrides.items() if settings.get("persist")}
@@ -154,7 +154,7 @@ def capabilities():
         return {}
 
 
-def evaluate(*, manual=None, due=None, status=False, inspect=False):
+def evaluate(*, manual=None, due=None, status=False, inspect=False, endpoint=None):
     tracking = status or manual is not None or timer_file().exists()
     if due is not None:
         path = timer_file()
@@ -178,7 +178,7 @@ def evaluate(*, manual=None, due=None, status=False, inspect=False):
     rows = load()
     pending = []
     observed = set()
-    with sdk.connect() as client:
+    with sdk.connect(endpoint) as client:
         devices = client.devices()
         for name, (colour, interval) in wanted.items():
             stable, limit = (STABLE, LIMIT) if interval is None else (interval, interval)

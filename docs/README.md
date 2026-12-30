@@ -8,6 +8,7 @@ Check your installed version with `caelestia-rgb --version`. Calibration, profil
 | --- | --- |
 | Install or remove the package | [Getting started](../README.md) |
 | Find a setting, exclude a device or tune saturation | [Configuration](configuration.md) |
+| Check or configure the local SDK server | [OpenRGB server management](server.md) |
 | Match LEDs or fix difficult colours | [Calibration and hue corrections](calibration.md) |
 | Understand why previews are screen-only | [Live previews](previews.md) |
 | Save and switch lighting looks | [Profiles](profiles.md) |

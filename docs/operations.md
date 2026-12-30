@@ -11,6 +11,7 @@
 | `caelestia-rgb doctor` | Check prerequisites and session integration |
 | `caelestia-rgb persist --status` | Check device persistence support without saving |
 | `caelestia-rgb persist --device NAME` | Request an onboard save for one device after confirmation |
+| `caelestia-rgb doctor --test-server` | [Test SDK discovery and temporary startup](server.md) |
 | `caelestia-rgb disable` | Stop automatic sync and keep the current colours |
 | `caelestia-rgb --version` | Check the installed version |
 

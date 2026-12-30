@@ -2,6 +2,9 @@
 
 ## 0.3.0 — Calibration (unreleased)
 
+**Check persistence before upgrading.** Automatic server startup can activate existing onboard saves. Devices with `persist = true` and `persist_interval = "instant"` or `0` can write to flash on the next sync.
+
+- Reuse a local OpenRGB server or start one on demand. Test discovery with `caelestia-rgb doctor --test-server`.
 - Match LEDs in the guided terminal editor or tune brightness, channel gain, gamma, black point, white balance and selective hue corrections directly.
 - Save named lighting profiles while keeping hardware exclusions and persistence settings in the base configuration.
 - Distinguish identical devices when OpenRGB provides a reliable identity.

@@ -15,20 +15,32 @@ LIST_CHANGED, SAVE, SIGNAL = 100, 1102, 1150
 
 
 @contextmanager
-def connect():
+def connect(endpoint=None):
+    if endpoint is None:
+        from . import profiles, server
+        endpoint = server.passive(profiles.server_settings())
+        if endpoint is None:
+            raise ConnectionError("OpenRGB SDK disabled")
+    endpoint.check()
+    deadline = endpoint.deadline
+    timeout = 3 if deadline is None else min(3, deadline - time.monotonic())
+    if timeout <= 0:
+        raise TimeoutError("OpenRGB startup timed out")
     try:
-        sock = socket.create_connection(("127.0.0.1", 6742), timeout=3)
+        sock = socket.create_connection(("127.0.0.1", endpoint.port), timeout=timeout)
     except OSError as error:
-        raise ConnectionError("Start the local OpenRGB SDK server on 127.0.0.1:6742") from error
+        raise ConnectionError(f"No OpenRGB SDK server on 127.0.0.1:{endpoint.port}") from error
     with sock as connection:
-        client = Client(connection)
+        endpoint.check()
+        client = Client(connection, deadline)
         client.request(VERSION, body=WORD.pack(6))
         client.request(CLIENT_NAME, body=b"caelestia-rgb\0")
         yield client
 
 
 class Client:
-    def __init__(self, sock):
+    def __init__(self, sock, deadline=None):
+        self.deadline = deadline
         self.sock = sock
 
     def _read(self, size, deadline):
@@ -46,7 +58,12 @@ class Client:
 
     def request(self, kind, target=0, body=b""):
         deadline = time.monotonic() + 3
-        self.sock.settimeout(3)
+        if self.deadline is not None:
+            deadline = min(deadline, self.deadline)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("OpenRGB SDK deadline exceeded")
+        self.sock.settimeout(remaining)
         self.sock.sendall(HEADER.pack(b"ORGB", target, kind, len(body)) + body)
         reply = None
         while True:

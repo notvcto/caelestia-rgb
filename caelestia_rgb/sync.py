@@ -1,4 +1,4 @@
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 from dataclasses import replace
 import fcntl
 import os
@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import time
 
-from . import config, openrgb, palette, profiles
+from . import config, openrgb, palette, profiles, server
 
 
 def zone_settings(device, settings):
@@ -23,12 +23,12 @@ def zone_settings(device, settings):
         yield replace(device, zone=index), config.resolve(settings, overrides, name)
 
 
-def plan(devices, look=None, *, quiet=False):
+def plan(devices, look=None, *, quiet=False, endpoint=None):
     defaults, overrides, instances = look or profiles.resolved()
     individual = {item["name"] for item in instances.values()}
     if individual:
         devices = [d for d in devices if d.name not in individual] + [
-            d for d in openrgb.identify(devices) if d.name in individual]
+            d for d in openrgb.identify(devices, endpoint) if d.name in individual]
     colours = palette.read(config.SCHEME)
     assignments = []
     for board in devices:
@@ -107,10 +107,12 @@ def revision():
     return repr(result)
 
 
-def run(*, coalesce=False):
+def run(*, coalesce=False, activate=None):
     from . import persistence
 
-    with locked():
+    with locked(), ExitStack() as stack:
+        if activate is not None:
+            require_idle()
         if busy(defer=True):
             print("Sync deferred during calibration")
             return
@@ -118,23 +120,45 @@ def run(*, coalesce=False):
         if coalesce and stamp.exists() and 0 <= time.time() - stamp.stat().st_mtime < 3:
             if stamp.read_text() == revision():
                 return
-        devices = openrgb.discover()
+        settings = profiles.server_settings()
+        look = profiles.resolved(activate)
+        needs_sdk = bool(look[2] or persistence.targets(look))
+        endpoint = None
+        if needs_sdk and settings["server"] != "disabled":
+            try:
+                endpoint = stack.enter_context(server.session(settings))
+            except server.Unavailable as error:
+                if server.competitor():
+                    raise
+                print(f"SDK unavailable: {error}. Using CLI only.", file=sys.stderr)
+        devices = openrgb.discover(endpoint)
+        if activate is not None:
+            plan(devices, look, quiet=True, endpoint=endpoint)
+            profiles.write(profiles.marker(), activate)
+            coalesce = True
         if not devices:
             print("No devices detected. Check OpenRGB permissions.")
             persistence.cancel()
             return
         for _ in range(2):
             previous = revision()
-            assignments = plan(devices)
+            assignments = plan(devices, endpoint=endpoint)
             if assignments:
-                openrgb.apply(assignments)
+                if endpoint is None:
+                    openrgb.apply(assignments)
+                else:
+                    openrgb.apply(assignments, endpoint)
             if revision() == previous:
                 break
         else:
             print("Configuration changed during sync. Skipping persistence.", file=sys.stderr)
             return
         try:
-            persistence.evaluate()
+            if not persistence.targets() or endpoint is not None:
+                persistence.evaluate(endpoint=endpoint)
+            else:
+                persistence.cancel()
+                print("Onboard saves skipped without SDK", file=sys.stderr)
         except ConnectionError as error:
             print(f"Lighting synced. Persistence skipped: {error}", file=sys.stderr)
         if coalesce:

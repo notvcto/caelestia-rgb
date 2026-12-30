@@ -1,6 +1,6 @@
 # Switch lighting looks without changing hardware policy
 
-A profile saves the palette assignments and calibration for your devices and zones. It follows wallpaper changes because it stores palette keys. The base configuration keeps control of device exclusions and onboard saves.
+A profile saves the palette assignments and calibration for your devices and zones. It follows wallpaper changes because it stores palette keys. The base configuration keeps control of device exclusions, [OpenRGB server settings](server.md) and onboard saves.
 
 ## Make a night profile
 

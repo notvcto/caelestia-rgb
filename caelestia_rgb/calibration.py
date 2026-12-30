@@ -1,14 +1,17 @@
 """Own the interactive session without blocking systemd between frames."""
 import fcntl
 import sys
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 
-from . import config, openrgb, palette, profiles, sync
+from . import config, openrgb, palette, profiles, server, sync
 
 
 class Offline:
+    def __init__(self, reason):
+        self.reason = reason
+
     def __call__(self, *args):
-        return "Screen only"
+        return "Screen only · " + self.reason
 
     def reset(self):
         pass
@@ -34,33 +37,45 @@ def run(args):
             data = profiles.appearance(profiles.base_data(), current)
             defaults, groups, _ = profiles.resolved(data=data)
             colours = palette.read(config.SCHEME)
-            devices = [] if args.offline else openrgb.identify(openrgb.discover())
-            enabled = [d for d in devices if d.mode and
-                       config.resolve(defaults, groups, d.name).get("enabled", True)]
-            if args.offline:
-                enabled = [openrgb.Device(i, name, "Static", tuple(settings.get("zones", {})))
-                           for i, (name, settings) in enumerate(data.get("devices", {}).items())
-                           if config.resolve(defaults, groups, name).get("enabled", True)]
-            if args.id:
-                matches = [d for d in enabled if d.identity and d.identity.startswith(args.id)]
-                if len(matches) != 1:
-                    raise ValueError("Unknown or ambiguous device ID")
-                args.id = matches[0].identity
-            with (nullcontext(Offline()) if args.offline else live.Preview(enabled)) as preview:
-                result = ui.run(args, enabled, data, colours, preview)
-            if result:
-                edited, name = result
-                with sync.locked():
-                    if current != profiles.active() or profiles.read(config.CONFIG, True) != policy:
-                        raise ValueError("Configuration changed externally. Reload and retry")
-                    profiles.validate(edited)
-                    sync.plan(devices, profiles.resolved(data=edited), quiet=True)
-                    if name:
-                        profiles.save(name, edited)
-                        profiles.write(profiles.marker(), name)
-                    else:
-                        profiles.edit(file, original, edited)
-                    committed = True
+            with ExitStack() as stack:
+                endpoint = None
+                reason = "Offline"
+                devices = []
+                if not args.offline:
+                    try:
+                        endpoint = stack.enter_context(server.session(profiles.server_settings()))
+                        devices = openrgb.identify(openrgb.discover(endpoint), endpoint)
+                    except server.Unavailable as exc:
+                        endpoint = None
+                        reason = str(exc)
+
+                enabled = [d for d in devices if d.mode and
+                           config.resolve(defaults, groups, d.name).get("enabled", True)]
+                if endpoint is None:
+                    enabled = [openrgb.Device(i, name, "Static", tuple(settings.get("zones", {})))
+                               for i, (name, settings) in enumerate(data.get("devices", {}).items())
+                               if config.resolve(defaults, groups, name).get("enabled", True)]
+                if args.id:
+                    matches = [d for d in enabled if d.identity and d.identity.startswith(args.id)]
+                    if len(matches) != 1:
+                        raise ValueError("Unknown or ambiguous device ID")
+                    args.id = matches[0].identity
+                with (nullcontext(Offline(reason)) if endpoint is None else live.Preview(enabled, endpoint)) as preview:
+                    result = ui.run(args, enabled, data, colours, preview)
+                if result:
+                    edited, name = result
+                    with sync.locked():
+                        if current != profiles.active() or profiles.read(config.CONFIG, True) != policy:
+                            raise ValueError("Configuration changed externally. Reload and retry")
+                        profiles.validate(edited)
+                        if endpoint is not None:
+                            sync.plan(devices, profiles.resolved(data=edited), quiet=True, endpoint=endpoint)
+                        if name:
+                            profiles.save(name, edited)
+                            profiles.write(profiles.marker(), name)
+                        else:
+                            profiles.edit(file, original, edited)
+                        committed = True
         finally:
             with sync.locked():
                 deferred = session.seek(0, 2) > 0

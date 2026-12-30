@@ -31,3 +31,9 @@ saturation = 1.0
 # hue = 60
 # width = 25
 # gain = [0.9, 1.0, 1.0]
+
+# Optional. Keep this section in config.toml only.
+# [openrgb]
+# server = "auto"  # auto, existing or disabled
+# port = 6742      # Existing localhost server
+# startup_timeout = 20

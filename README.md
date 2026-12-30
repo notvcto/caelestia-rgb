@@ -20,6 +20,8 @@ cd packaging/aur
 makepkg -si
 ```
 
+**Check persistence before upgrading.** Automatic server startup can activate existing onboard saves. Devices with `persist = true` and `persist_interval = "instant"` or `0` can write to flash on the next sync. See [persistence](docs/persistence.md).
+
 ## First sync
 
 ```sh
@@ -39,7 +41,7 @@ enabled = false
 
 If the same colour looks different on your keyboard and case, run `caelestia-rgb calibrate` for guided matching. Use `caelestia-rgb calibrate --advanced` for individual channels and hue corrections. These commands require v0.3.0 or later.
 
-[Live previews](docs/previews.md) depend on controller capabilities. Use `caelestia-rgb calibrate --offline` for screen-only adjustment. See [calibration](docs/calibration.md), [profiles](docs/profiles.md) and [identical devices](docs/identities.md).
+Calibration reuses an existing [OpenRGB server](docs/server.md) or starts a temporary one automatically. [Live previews](docs/previews.md) depend on controller capabilities. Use `caelestia-rgb calibrate --offline` for screen-only adjustment. See [calibration](docs/calibration.md), [profiles](docs/profiles.md) and [identical devices](docs/identities.md).
 
 ## Documentation
 

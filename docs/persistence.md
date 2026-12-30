@@ -6,7 +6,9 @@ A save can overwrite a controller’s previous lighting preset. Record the old s
 
 ## Check support first
 
-Run OpenRGB as your desktop user and start its SDK server manually. Use OpenRGB 1.1 with SDK protocol 6 on `127.0.0.1:6742`. caelestia-rgb never starts it for you.
+**Check persistence before upgrading.** Automatic server startup can activate existing onboard saves. Devices with `persist = true` and `persist_interval = "instant"` or `0` can write to flash on the next sync.
+
+Run as your desktop user. The [local SDK server](server.md) starts on demand by default. The status check only inspects an existing server. Run `caelestia-rgb doctor --test-server` to test startup. A delayed save skips the write if the new server cannot verify the live colour and mode.
 
 ```sh
 caelestia-rgb persist --status

@@ -9,6 +9,8 @@ from caelestia_rgb import config, persistence as p, sync
 
 class Persistence(TestCase):
     def setUp(self):
+        self.session = self.enterContext(patch("caelestia_rgb.server.session"))
+        self.endpoint = self.session.return_value.__enter__.return_value
         root = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(patch.dict("os.environ", XDG_RUNTIME_DIR=str(root)))
         self.enterContext(patch.object(config, "CONFIG", root / "config.toml"))

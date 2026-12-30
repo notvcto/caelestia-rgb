@@ -29,7 +29,7 @@ enabled = false
 | `saturation` | `1.0` | Nonnegative multiplier, capped at full saturation after multiplication |
 | `saturation_override` | Unset | Absolute saturation from `0.0` to `1.0` |
 
-See [calibration](calibration.md) for brightness, RGB gain, gamma, black point, temperature and hue corrections. [Profiles](profiles.md) can replace the active appearance.
+Set `[openrgb]` in the base file to control [server mode, port and startup timeout](server.md). See [calibration](calibration.md) for brightness, RGB gain, gamma, black point, temperature and hue corrections. [Profiles](profiles.md) can replace the active appearance.
 
 **Device-only settings** in 0.2.0 or later
 

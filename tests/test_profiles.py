@@ -10,6 +10,8 @@ from caelestia_rgb import config, profiles, sync, openrgb, __main__ as cli
 
 class Profiles(TestCase):
     def setUp(self):
+        self.session = self.enterContext(patch("caelestia_rgb.server.session"))
+        self.endpoint = self.session.return_value.__enter__.return_value
         root = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(patch.dict("os.environ", XDG_RUNTIME_DIR=str(root)))
         self.enterContext(patch.object(config, "CONFIG", root / "config.toml"))
@@ -35,7 +37,7 @@ class Profiles(TestCase):
         self.assertEqual(self.command("preview", "night"), 0)
         self.apply.assert_not_called()
         self.assertEqual(self.command("apply", "night"), 0)
-        self.apply.assert_called_once_with([(self.devices[0], "404040")])
+        self.apply.assert_called_once_with([(self.devices[0], "404040")], self.endpoint)
         self.assertTrue(config.load()[1]["A"]["persist"])
         self.assertEqual(self.command("delete", "night"), 1)
         profiles.path("night").write_text("[defaults]\nenabled=true")
@@ -107,3 +109,21 @@ class Profiles(TestCase):
         self.assertEqual(config.CONFIG.read_text(), before)
         self.apply.assert_not_called()
         self.persist.assert_not_called()
+
+    def test_server_policy(self):
+        self.assertEqual(profiles.server_settings(), dict(server="auto", port=6742, startup_timeout=20))
+        before = '[openrgb]\nserver = "existing" # preserve\nport = 7000\n'
+        config.CONFIG.write_text(before)
+        look = profiles.appearance(profiles.base_data(), "")
+        self.assertNotIn("openrgb", look)
+        look["defaults"]["brightness"] = .5
+        profiles.edit(config.CONFIG, before, look)
+        self.assertIn(before, config.CONFIG.read_text())
+        self.assertEqual(profiles.server_settings(), dict(server="existing", port=7000, startup_timeout=20))
+        with self.assertRaises(ValueError):
+            profiles.validate({"openrgb": {}})
+        for options in ([], {"server": "always"}, {"port": 1023}, {"port": 65536},
+                        {"startup_timeout": 4}, {"startup_timeout": 61},
+                        {"startup_timeout": 20.0}, {"port": True}, {"host": "localhost"}):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                profiles.validate({"openrgb": options}, True)

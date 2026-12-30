@@ -6,6 +6,7 @@ import tomllib
 
 from . import config
 
+SERVER_DEFAULTS = dict(server="auto", port=6742, startup_timeout=20)
 POLICY = {"enabled", "persist", "persist_interval"}
 
 
@@ -57,7 +58,19 @@ def write(file, text):
 
 
 def validate(data, base=False):
-    if data.keys() - {"defaults", "devices", "instances"}:
+    if "openrgb" in data:
+        options = data["openrgb"]
+        if not base:
+            raise ValueError("OpenRGB settings belong in the base configuration")
+        if not isinstance(options, dict) or options.keys() - SERVER_DEFAULTS.keys():
+            raise ValueError("Invalid [openrgb] settings")
+        if options.get("server", "auto") not in ("auto", "existing", "disabled"):
+            raise ValueError("openrgb.server must be auto, existing or disabled")
+        for key, low, high in (("port", 1024, 65535), ("startup_timeout", 5, 60)):
+            value = options.get(key, SERVER_DEFAULTS[key])
+            if type(value) is not int or not low <= value <= high:
+                raise ValueError(f"openrgb.{key} must be a whole number from {low} to {high}")
+    if data.keys() - {"defaults", "devices", "instances", "openrgb"}:
         raise ValueError("Unknown configuration section")
     defaults = data.get("defaults", {})
     config.validate(defaults)
@@ -83,6 +96,10 @@ def validate(data, base=False):
 
 def base_data():
     return validate(tomllib.loads(read(config.CONFIG, True)), True)
+
+
+def server_settings():
+    return SERVER_DEFAULTS | base_data().get("openrgb", {})
 
 
 def appearance(base, name):
@@ -132,6 +149,8 @@ def edit(file, original, data):
     if file == config.CONFIG:
         defaults, devices, instances = resolved(data=data)
         data = dict(defaults=defaults, devices=devices, instances=instances)
+        if "openrgb" in doc:
+            data["openrgb"] = doc["openrgb"].unwrap()
     validate(data, file == config.CONFIG)
     update(doc, data)
     text = tomlkit.dumps(doc)
@@ -167,6 +186,4 @@ def command(args):
             read(path(name))
             path(name).unlink()
             return
-        sync.plan(openrgb.discover(), resolved(name))
-        write(marker(), name)
-    sync.run(coalesce=True)
+    sync.run(activate=name)
