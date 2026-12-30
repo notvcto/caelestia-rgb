@@ -4,8 +4,9 @@ import fcntl
 import os
 from pathlib import Path
 import sys
+import time
 
-from . import config, openrgb, palette
+from . import config, openrgb, palette, profiles
 
 
 def zone_settings(device, settings):
@@ -22,8 +23,12 @@ def zone_settings(device, settings):
         yield replace(device, zone=index), config.resolve(settings, overrides, name)
 
 
-def plan(devices):
-    defaults, overrides = config.load()
+def plan(devices, look=None, *, quiet=False):
+    defaults, overrides, instances = look or profiles.resolved()
+    individual = {item["name"] for item in instances.values()}
+    if individual:
+        devices = [d for d in devices if d.name not in individual] + [
+            d for d in openrgb.identify(devices) if d.name in individual]
     colours = palette.read(config.SCHEME)
     assignments = []
     for board in devices:
@@ -31,19 +36,31 @@ def plan(devices):
         if not base.get("enabled", True) or not board.mode:
             print(board.name, "disabled" if board.mode else "unsupported mode")
             continue
+        if board.name in individual:
+            if not board.identity or sum(d.identity == board.identity for d in devices) != 1:
+                print(board.name, "cannot verify identity, skipped", file=sys.stderr)
+                continue
+            local = instances.get(board.identity, {})
+            if local and local["name"] != board.name:
+                raise ValueError("Hardware identity does not match configured name")
+            base = config.resolve(base, instances, board.identity)
         for device, settings in zone_settings(board, base):
             label = device.name
             if device.zone is not None:
                 label += " / " + device.zones[device.zone]
             value = palette.colour(colours, settings)
             assignments.append((device, value))
+            if quiet:
+                continue
             swatch = ""
             if sys.stdout.isatty() and "NO_COLOR" not in os.environ:
                 r, g, b = bytes.fromhex(value)
                 swatch = f"\033[48;2;{r};{g};{b}m  \033[0m"
             adjustment = (f"{settings['saturation_override']:.0%}" if "saturation_override" in settings
                           else f"{settings.get('saturation', 1)}×")
-            print(label, settings.get("colour", "primary"), adjustment, "#" + value, swatch)
+            if max(palette.transform(colours[settings.get("colour", "primary")].lstrip("#"), settings)["output"]) > 1:
+                swatch += " clipping"
+            print(label, settings.get("colour", "primary"), adjustment, "#" + value, swatch, "from", colours[settings.get("colour", "primary")])
     return assignments
 
 
@@ -55,23 +72,70 @@ def locked():
         yield
 
 
-def run():
+def session_file():
+    return Path(os.environ["XDG_RUNTIME_DIR"]) / "caelestia-rgb.calibration"
+
+
+def busy(defer=False):
+    with session_file().open("a+") as file:
+        try:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            if defer:
+                file.write("1")
+            return True
+    return False
+
+
+def require_idle():
+    if busy():
+        raise ValueError("Calibration in progress")
+
+
+def revision():
+    files = [config.CONFIG, config.SCHEME, profiles.marker(), Path("/run/caelestia-rgb-resume")]
+    name = profiles.active()
+    if name:
+        files.append(profiles.path(name))
+    result = []
+    for path in files:
+        try:
+            stat = path.stat()
+            result.append((stat.st_ino, stat.st_mtime_ns))
+        except FileNotFoundError:
+            result.append(None)
+    return repr(result)
+
+
+def run(*, coalesce=False):
     from . import persistence
 
     with locked():
+        if busy(defer=True):
+            print("Sync deferred during calibration")
+            return
+        stamp = session_file().with_suffix(".last-sync")
+        if coalesce and stamp.exists() and 0 <= time.time() - stamp.stat().st_mtime < 3:
+            if stamp.read_text() == revision():
+                return
         devices = openrgb.discover()
         if not devices:
             print("No devices detected. Check OpenRGB permissions.")
             persistence.cancel()
             return
         for _ in range(2):
-            previous = config.SCHEME.stat().st_ino
+            previous = revision()
             assignments = plan(devices)
             if assignments:
                 openrgb.apply(assignments)
-            if config.SCHEME.stat().st_ino == previous:
+            if revision() == previous:
                 break
+        else:
+            print("Configuration changed during sync. Skipping persistence.", file=sys.stderr)
+            return
         try:
             persistence.evaluate()
         except ConnectionError as error:
             print(f"Lighting synced. Persistence skipped: {error}", file=sys.stderr)
+        if coalesce:
+            profiles.write(stamp, previous)

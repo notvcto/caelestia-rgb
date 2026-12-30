@@ -1,4 +1,5 @@
 """OpenRGB protocol 6 controller descriptions and SaveMode payloads."""
+import re
 from dataclasses import dataclass
 from hashlib import sha256
 from struct import pack, unpack
@@ -13,6 +14,27 @@ class Controller:
     colour: str
     payload: bytes
     reason: str
+    binding: str = ""
+    zones: tuple = ()
+    pixels: tuple = ()
+    mode_header: bytes = b""
+    active_mode: str = ""
+
+    def span(self, zone):
+        if not self.pixels:
+            raise ValueError("Need active volatile Static or Direct mode")
+        if zone is None:
+            return slice(0, len(self.pixels))
+        names = [name for name, count in self.zones]
+        if self.mode_header or names.count(zone) != 1 or sum(n for _, n in self.zones) != len(self.pixels):
+            raise ValueError("No independent LED mapping")
+        i = names.index(zone)
+        offset = sum(n for _, n in self.zones[:i])
+        size = self.zones[i][1]
+        if not size:
+            raise ValueError("Zone has no LEDs")
+        return slice(offset, offset + size)
+
 
 
 def parse(id: int, data: bytes) -> Controller:
@@ -58,7 +80,7 @@ def parse(id: int, data: bytes) -> Controller:
     if number(4) != len(data):
         raise ValueError("Invalid controller size")
     kind = number(4)
-    name, vendor, description, _, serial, _ = (text() for _ in range(6))
+    name, vendor, description, _, serial, location = (text() for _ in range(6))
     count, active = number(), number(4)
     if not name or (count and active >= count):
         raise ValueError("Invalid controller name or mode")
@@ -70,10 +92,12 @@ def parse(id: int, data: bytes) -> Controller:
             static_flags = item[1]
         if active == index:
             chosen = item
+    zones = []
     independent = False
     for _ in range(number()):
-        text()
-        take(16)
+        zone = text()
+        take(12)
+        zones.append((zone, number(4)))
         matrix()
         for _ in range(number()):
             text()
@@ -130,4 +154,23 @@ def parse(id: int, data: bytes) -> Controller:
         reason = "Static colour missing or nonuniform"
     else:
         reason = "active mode does not allow manual save"
-    return Controller(id, name, identity, bool(payload), colour, payload, reason)
+    binding = ""
+    if serial.strip().lower() not in ("", "none", "unknown", "n/a", "default string") and serial.strip("0 "):
+        binding = "serial:" + identity
+    elif not serial.strip() and identity:
+        binding = "board:" + identity
+    elif re.fullmatch(r"(?:USB: )?\d+-\d+(?:\.\d+)*|(?:PCI: )?[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.\d", location):
+        binding = "port:" + sha256("\0".join((vendor, name, location)).encode()).hexdigest()
+
+    live = ()
+    header = b""
+    if chosen and not independent:
+        label, flags, source, _, raw = chosen
+        if label in ("Static", "Direct") and not flags & 0x200:
+            if source == 1 and len(pixels) == leds:
+                live = tuple(pixels)
+            elif source == 2 and chosen[3]:
+                live = tuple(chosen[3])
+                header = pack("<II", len(raw) + 8, active) + raw[:-4*len(live)]
+    return Controller(id, name, identity, bool(payload), colour, payload, reason,
+                      binding, tuple(zones), live, header, chosen[0] if chosen else "")

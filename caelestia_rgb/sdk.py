@@ -1,8 +1,8 @@
-"""OpenRGB 1.1 SDK protocol 6, restricted to local discovery and SaveMode."""
+"""OpenRGB 1.1 SDK protocol 6, local discovery, volatile updates and SaveMode."""
 
 from contextlib import contextmanager
 import socket
-from struct import Struct
+from struct import Struct, pack
 import time
 
 from . import controller
@@ -88,3 +88,12 @@ class Client:
         if not device.eligible or not device.identity or not device.payload or not device.colour:
             raise ValueError("Device cannot safely save the current mode")
         self.request(SAVE, device.id, device.payload)
+
+    def paint(self, device, pixels):
+        if not device.pixels or len(pixels) != len(device.pixels) or any(len(p) != 3 for p in pixels):
+            raise ValueError("Unsafe mode or mismatched LED count")
+        data = b"".join(p + b"\0" for p in pixels)
+        if device.mode_header:
+            self.request(1101, device.id, device.mode_header + data)
+        else:
+            self.request(1050, device.id, pack("<IH", len(data)+6, len(pixels)) + data)

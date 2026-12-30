@@ -87,10 +87,16 @@ def schedule(delay):
 
 
 def targets():
-    defaults, overrides = config.load()
+    from . import profiles
+    defaults, overrides, instances = profiles.resolved()
+    individual = {item["name"] for item in instances.values()}
     selected = {name: config.resolve(defaults, overrides, name)
                 for name, settings in overrides.items() if settings.get("persist")}
     for name, settings in list(selected.items()):
+        if name in individual:
+            print(name, "persistence skipped: instance overrides are live only")
+            del selected[name]
+            continue
         if settings.get("zones"):
             print(name, "persistence skipped: zone overrides are live only")
             del selected[name]
