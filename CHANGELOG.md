@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 — Calibration (unreleased)
+## 0.3.0 — Calibration (2026-12-31)
 
 **Check persistence before upgrading.** Automatic server startup can activate existing onboard saves. Devices with `persist = true` and `persist_interval = "instant"` or `0` can write to flash on the next sync.
 
