@@ -6,11 +6,11 @@ These results come from testing on Arch Linux with Hyprland and OpenRGB 1.1. Sup
 
 | Device | Confirmed | Limits and open questions |
 | --- | --- | --- |
-| Razer Huntsman Mini | Static colour and saturation changes | Static mode did not advertise manual save on this unit |
-| MSI PRO B650M-A WIFI (MS-7D77) | Mystic Light static colour, resume and onboard persistence | Independent header control |
-| be quiet! AIO, exact model unknown | CPU block followed the MSI colour | Other wiring and controllers |
+| Razer Huntsman Mini | Live calibration, Static colour, saturation and named profile restoration at login | Static mode did not advertise OpenRGB manual save on this unit |
+| MSI PRO B650M-A WIFI (MS-7D77) | Mystic Light Static colour, resume, onboard persistence and independent ARGB headers | Zone overrides suspend onboard saves |
+| be quiet! Pure Loop 2 | CPU block independently controlled on JRAINBOW1 with 10 configured LEDs | Counts can vary with hardware and wiring |
 
-The be quiet! AIO and Fractal case fans followed the same motherboard colour. The program leaves zone sizes, fan speeds and pump controls alone.
+The three stock Fractal Aspect 12 RGB fans shared JRAINBOW2 with six configured LEDs. Both headers responded independently once their LED counts were configured in OpenRGB. The program leaves zone sizes, fan speeds and pump controls alone.
 
 ## Check your own hardware
 
@@ -19,7 +19,7 @@ The be quiet! AIO and Fractal case fans followed the same motherboard colour. Th
 3. Use `caelestia-rgb preview` to inspect assignments. Exclude devices you want to leave alone before applying anything.
 4. Run `caelestia-rgb sync` and check which lights actually change. Record the software versions, device model and observed result.
 
-Devices with identical names share settings by default. See [device identities](identities.md). The table above covers ordinary sync. [Temporary server startup](server.md), live calibration and duplicate-device handling still need physical verification. New devices inherit defaults on the next sync. Only devices detected by OpenRGB participate.
+Devices with identical names share settings by default. See [device identities](identities.md). The session server passed graphical login, suspend/resume and restart recovery on this setup. The first wallpaper change after server recovery synced both controllers without visible flicker. Duplicate-device targeting was tested in simulation. New devices inherit defaults on the next sync. Only devices detected by OpenRGB participate.
 
 [Report a device](../CONTRIBUTING.md) even if only some of its zones responded.
 

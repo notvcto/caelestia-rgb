@@ -4,7 +4,9 @@
 
 **Check persistence before upgrading.** Automatic server startup can activate existing onboard saves. Devices with `persist = true` and `persist_interval = "instant"` or `0` can write to flash on the next sync.
 
-- Reuse a local OpenRGB server or start one on demand. Test discovery with `caelestia-rgb doctor --test-server`.
+- Keep OpenRGB running at graphical login with session mode, the default for fresh setups. Existing configurations retain their server policy. To opt in, set `server = "session"` under `[openrgb]` and rerun `caelestia-rgb setup`.
+- Query a running OpenRGB server directly with `list` to show active modes, zone sizes, device identities and save support. Test server discovery with `caelestia-rgb doctor --test-server`.
+- Reapply the controller mode after resume and preserve a fixed calibration preview when the wallpaper changes.
 - Match LEDs in the guided terminal editor or tune brightness, channel gain, gamma, black point, white balance and selective hue corrections directly.
 - Save named lighting profiles while keeping hardware exclusions and persistence settings in the base configuration.
 - Distinguish identical devices when OpenRGB provides a reliable identity.
