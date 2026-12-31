@@ -60,8 +60,15 @@ def run(args):
                     if len(matches) != 1:
                         raise ValueError("Unknown or ambiguous device ID")
                     args.id = matches[0].identity
-                with (nullcontext(Offline(reason)) if endpoint is None else live.Preview(enabled, endpoint)) as preview:
-                    result = ui.run(args, enabled, data, colours, preview)
+                try:
+                    with (nullcontext(Offline(reason)) if endpoint is None else live.Preview(enabled, endpoint)) as preview:
+                        result = ui.run(args, enabled, data, colours, preview)
+                finally:
+                    if endpoint is not None:
+                        # SDK snapshots can differ from the physical lighting at startup.
+                        with sync.locked():
+                            devices = openrgb.discover(endpoint)
+                            openrgb.apply(sync.plan(devices, endpoint=endpoint), endpoint)
                 if result:
                     edited, name = result
                     with sync.locked():

@@ -86,6 +86,7 @@ class CalibrationSessionTests(TestCase):
         self.enterContext(patch("sys.stdout.isatty", return_value=True))
         self.session = self.enterContext(patch.object(calibration.server, "session"))
         self.discover = self.enterContext(patch.object(openrgb, "discover"))
+        self.apply = self.enterContext(patch.object(openrgb, "apply"))
         self.editor = self.enterContext(patch("caelestia_rgb.ui.run", return_value=None))
         self.connect = self.enterContext(patch.object(sdk, "connect"))
         self.args = SimpleNamespace(id=None, zone=None, device=None, offline=False)
@@ -100,7 +101,10 @@ class CalibrationSessionTests(TestCase):
         with self.assertRaises(KeyboardInterrupt):
             self.calibration.run(self.args)
         self.session.assert_called_once()
-        self.discover.assert_called_once_with(endpoint)
+        self.assertEqual(self.discover.call_count, 2)
+        self.discover.assert_called_with(endpoint)
+        self.apply.assert_called_once()
+        self.assertIs(self.apply.call_args.args[1], endpoint)
         self.assertTrue(self.connect.called)
         for args, _ in self.connect.call_args_list:
             self.assertEqual(args, (endpoint,))

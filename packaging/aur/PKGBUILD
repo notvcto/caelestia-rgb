@@ -10,7 +10,7 @@ depends=('python>=3.11' 'python-textual>=8' 'python-tomlkit>=0.13' 'openrgb>=1.1
 makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 optdepends=('caelestia-cli: generate the Caelestia palette')
 source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
-sha256sums=('9b64a0148be1d62021262c974bdb96f9d8c32cddbfbe7d77811e70dd68891f8c')
+sha256sums=('4ae55024656c4deda7548f3be6fdab53cc8e9056a7e3d7d04a854346dd9b5cb9')
 
 build() {
     cd "$pkgname-$pkgver"
