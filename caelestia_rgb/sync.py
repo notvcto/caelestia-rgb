@@ -92,8 +92,11 @@ def require_idle():
         raise ValueError("Calibration in progress")
 
 
+RESUME_MARKER = Path("/run/caelestia-rgb-resume")
+
+
 def revision():
-    files = [config.CONFIG, config.SCHEME, profiles.marker(), Path("/run/caelestia-rgb-resume")]
+    files = [config.CONFIG, config.SCHEME, profiles.marker(), RESUME_MARKER]
     name = profiles.active()
     if name:
         files.append(profiles.path(name))
@@ -140,12 +143,22 @@ def run(*, coalesce=False, activate=None):
             print("No devices detected. Check OpenRGB permissions.")
             persistence.cancel()
             return
+        resume_stamp = session_file().with_suffix(".resumed")
+        try:
+            resume = str(RESUME_MARKER.stat().st_mtime_ns)
+        except FileNotFoundError:
+            resume = ""
+        restore_mode = bool(endpoint is not None and resume and resume != profiles.read(resume_stamp, optional=True))
         for _ in range(2):
             previous = revision()
             assignments = plan(devices, endpoint=endpoint)
             if assignments:
                 if endpoint is None:
                     openrgb.apply(assignments)
+                elif restore_mode:
+                    openrgb.apply(assignments, endpoint, restore_mode=True)
+                    profiles.write(resume_stamp, resume)
+                    restore_mode = False
                 else:
                     openrgb.apply(assignments, endpoint)
             if revision() == previous:

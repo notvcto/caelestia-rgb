@@ -14,6 +14,8 @@ class Sync(TestCase):
         self.enterContext(patch.object(config, "CONFIG", root / "config.toml"))
         self.enterContext(patch("caelestia_rgb.profiles.server_settings_file", return_value=root / "openrgb-settings.json"))
         self.enterContext(patch.object(config, "SCHEME", root / "scheme.json"))
+        self.resume = root / "resume"
+        self.enterContext(patch.object(sync, "RESUME_MARKER", self.resume))
         config.SCHEME.write_bytes(Path("tests/fixtures/scheme.json").read_bytes())
         self.devices = [openrgb.Device(i, name, "Static") for i, name in enumerate(("a", "b"))]
         self.enterContext(patch.object(openrgb, "discover", return_value=self.devices))
@@ -113,3 +115,12 @@ class Sync(TestCase):
         connect.side_effect = ConnectionRefusedError
         cli.listing(True)
         openrgb.discover.assert_called_once_with()
+
+    @patch("caelestia_rgb.server.session")
+    def test_resume_restores_mode_once(self, session):
+        config.CONFIG.write_text('[openrgb]\nserver="session"')
+        self.resume.touch()
+        sync.run()
+        self.assertEqual(self.apply.call_args.kwargs, {"restore_mode": True})
+        sync.run()
+        self.assertEqual(self.apply.call_args.kwargs, {})

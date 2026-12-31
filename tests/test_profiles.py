@@ -13,6 +13,7 @@ class Profiles(TestCase):
         self.session = self.enterContext(patch("caelestia_rgb.server.session"))
         self.endpoint = self.session.return_value.__enter__.return_value
         root = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.object(sync, "RESUME_MARKER", root / "resume"))
         self.enterContext(patch.dict("os.environ", XDG_RUNTIME_DIR=str(root)))
         self.enterContext(patch.object(config, "CONFIG", root / "config.toml"))
         self.enterContext(patch.object(config, "SCHEME", root / "state/caelestia/scheme.json"))

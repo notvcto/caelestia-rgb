@@ -55,9 +55,9 @@ def discover(endpoint=None) -> list[Device]:
     return devices
 
 
-def apply(assignments: list[tuple[Device, str]], endpoint=None) -> None:
+def apply(assignments: list[tuple[Device, str]], endpoint=None, *, restore_mode=False) -> None:
     if endpoint is not None:
-        return managed_apply(assignments, endpoint)
+        return managed_apply(assignments, endpoint, restore_mode=restore_mode)
     bound = [(d, c) for d, c in assignments if d.identity]
     if bound:
         bound_apply(bound, endpoint)
@@ -123,7 +123,7 @@ def bound_apply(assignments, endpoint=None):
             client.paint(known[key], frame)
 
 
-def managed_apply(assignments, endpoint):
+def managed_apply(assignments, endpoint, *, restore_mode=False):
     """Managed sessions must never fall back to local CLI detection."""
     from . import sdk
     with sdk.connect(endpoint) as client:
@@ -143,7 +143,7 @@ def managed_apply(assignments, endpoint):
                     raise ValueError(f"{d.name}: no compatible volatile mode")
                 label, count, packet, header = mode
                 view = replace(d, pixels=(b"\0"*3,)*count, mode_header=header)
-                frames[d.id] = (view, packet if not header and label != d.active_mode else None, [None]*count)
+                frames[d.id] = (view, packet if not header and (restore_mode or label != d.active_mode) else None, [None]*count)
             view, _, frame = frames[d.id]
             span = view.span(None if target.zone is None else target.zones[target.zone])
             frame[span] = [bytes.fromhex(colour)] * (span.stop-span.start)
