@@ -109,3 +109,10 @@ class Sessions(TestCase):
             endpoint.wrote.set()
         sleep.assert_called_once_with(2)
         self.assertEqual(self.launch.return_value.terminate.call_count, 2)
+
+    @patch.object(server, "_notify_ready")
+    def test_session_service_reuses_existing(self, notify):
+        with patch.dict(os.environ, NOTIFY_SOCKET="/unused"):
+            self.assertEqual(server.serve(dict(server="session", port=6742, startup_timeout=5)), 0)
+        notify.assert_called_once()
+        self.launch.assert_not_called()

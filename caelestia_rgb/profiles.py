@@ -1,4 +1,5 @@
 """Appearance snapshots. Hardware policy always comes from the base file."""
+import json
 from pathlib import Path
 import re
 from tempfile import NamedTemporaryFile
@@ -64,8 +65,8 @@ def validate(data, base=False):
             raise ValueError("OpenRGB settings belong in the base configuration")
         if not isinstance(options, dict) or options.keys() - SERVER_DEFAULTS.keys():
             raise ValueError("Invalid [openrgb] settings")
-        if options.get("server", "auto") not in ("auto", "existing", "disabled"):
-            raise ValueError("openrgb.server must be auto, existing or disabled")
+        if options.get("server", "auto") not in ("auto", "session", "existing", "disabled"):
+            raise ValueError("openrgb.server must be auto, session, existing or disabled")
         for key, low, high in (("port", 1024, 65535), ("startup_timeout", 5, 60)):
             value = options.get(key, SERVER_DEFAULTS[key])
             if type(value) is not int or not low <= value <= high:
@@ -98,8 +99,18 @@ def base_data():
     return validate(tomllib.loads(read(config.CONFIG, True)), True)
 
 
-def server_settings():
-    return SERVER_DEFAULTS | base_data().get("openrgb", {})
+def server_settings_file():
+    return marker().with_name("openrgb-settings.json")
+
+
+def server_settings(*, configured=False):
+    options = base_data().get("openrgb", {})
+    if not configured:
+        saved = read(server_settings_file(), optional=True)
+        if saved:
+            options = json.loads(saved)
+            validate({"openrgb": options}, base=True)
+    return SERVER_DEFAULTS | options
 
 
 def appearance(base, name):

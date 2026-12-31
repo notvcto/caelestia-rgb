@@ -1,0 +1,19 @@
+[Unit]
+Description=OpenRGB SDK for the Caelestia graphical session
+PartOf=graphical-session.target
+Before=caelestia-rgb.service
+StartLimitIntervalSec=120
+StartLimitBurst=3
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/caelestia-rgb _serve-openrgb
+RemainAfterExit=yes
+Restart=on-failure
+RestartSec=3
+TimeoutStartSec=70
+TimeoutStopSec=10
+KillMode=mixed
+
+[Install]
+WantedBy=graphical-session.target

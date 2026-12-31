@@ -24,6 +24,7 @@ startup_timeout = 20
 | Setting | Behaviour |
 |---|---|
 | `server = "auto"` | Try your existing localhost server first. Start a temporary one if needed and safe. |
+| `server = "session"` | Keep a localhost SDK server available during the graphical session. Run setup to apply. |
 | `server = "existing"` | Use only the server you manage. |
 | `server = "disabled"` | Skip SDK features. Ordinary CLI sync remains available. |
 | `port` | Port of your existing server, from 1024 to 65535. Temporary servers pick an available port on `127.0.0.1`. |
@@ -48,3 +49,9 @@ In a read-only check on OpenRGB 1.1, the CLI client listed two physical controll
 The active mode controls live preview eligibility. Ordinary sync can select a compatible volatile Static or Direct mode. A freshly started server can report a different active mode from a previous session. A delayed flash save skips the write if it cannot verify the expected active mode and colour.
 
 After a lighting write, an owned server stays alive for two extra seconds so slow controllers can finish updating. SDK readback alone cannot confirm the physical LED colour. Read-only diagnostics skip this delay.
+
+## Keep OpenRGB running during your desktop session
+
+Set `server = "session"` under `[openrgb]` and rerun `caelestia-rgb setup`. This applies the configured mode and port and enables a systemd user service for graphical login. Caelestia-rgb reuses a compatible server already listening on the configured localhost port. If the endpoint becomes unavailable, sync reports the error and leaves the lighting alone.
+
+Rerun setup after changing server settings. Switch to `auto` and rerun setup to return to temporary startup. `caelestia-rgb disable` stops the managed service and watcher.

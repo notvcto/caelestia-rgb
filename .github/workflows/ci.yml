@@ -49,5 +49,5 @@ jobs:
           namcap PKGBUILD *.pkg.tar.zst
           pacman -U --noconfirm *.pkg.tar.zst
           caelestia-rgb --version
-          SYSTEMD_UNIT_PATH=/usr/lib/systemd/user: systemd-analyze verify /usr/lib/systemd/user/caelestia-rgb.{service,path}
+          SYSTEMD_UNIT_PATH=/usr/lib/systemd/user: systemd-analyze verify /usr/lib/systemd/user/caelestia-rgb.{service,path} /usr/lib/systemd/user/caelestia-rgb-openrgb.service
         shell: bash

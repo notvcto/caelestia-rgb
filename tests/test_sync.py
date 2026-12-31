@@ -12,6 +12,7 @@ class Sync(TestCase):
         root = Path(tmp.name)
         self.enterContext(patch.dict("os.environ", XDG_RUNTIME_DIR=tmp.name))
         self.enterContext(patch.object(config, "CONFIG", root / "config.toml"))
+        self.enterContext(patch("caelestia_rgb.profiles.server_settings_file", return_value=root / "openrgb-settings.json"))
         self.enterContext(patch.object(config, "SCHEME", root / "scheme.json"))
         config.SCHEME.write_bytes(Path("tests/fixtures/scheme.json").read_bytes())
         self.devices = [openrgb.Device(i, name, "Static") for i, name in enumerate(("a", "b"))]
@@ -79,3 +80,16 @@ class Sync(TestCase):
         with patch("sys.argv", ["caelestia-rgb", "persist", "--due", "old"]):
             self.assertEqual(cli.main(), 0)
         session.assert_not_called()
+
+    @patch("caelestia_rgb.server.session")
+    def test_session_routes_plain_sync_and_never_falls_back(self, session):
+        config.CONFIG.write_text('[openrgb]\nserver="session"')
+        endpoint = session.return_value.__enter__.return_value
+        sync.run()
+        self.apply.assert_called_once()
+        self.assertIs(self.apply.call_args.args[1], endpoint)
+        self.apply.reset_mock()
+        session.side_effect = sync.server.Unavailable("offline")
+        with self.assertRaises(sync.server.Unavailable):
+            sync.run()
+        self.apply.assert_not_called()

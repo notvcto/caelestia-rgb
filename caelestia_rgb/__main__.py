@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -89,9 +90,31 @@ def doctor(test_server=False):
 def setup():
     systemctl("is-active", "graphical-session.target")
     config.load()
-    devices = listing()
+    settings = profiles.server_settings(configured=True)
+    previous = profiles.server_settings()
+    endpoint = None
+    systemctl("daemon-reload")
+    with sync.locked():
+        sync.require_idle()
+        if previous != settings:
+            systemctl("stop", server.SESSION_UNIT)
+        profiles.write(profiles.server_settings_file(), json.dumps(settings))
+        if settings["server"] == "session":
+            try:
+                with server.session(settings, allow_start=False):
+                    pass
+            except server.Unavailable:
+                systemctl("stop", server.SESSION_UNIT)
+            systemctl("enable", "--now", server.SESSION_UNIT)
+            with server.session(settings, allow_start=False) as endpoint:
+                devices = openrgb.discover(endpoint)
+        else:
+            if subprocess.run(["systemctl", "--user", "is-enabled", "--quiet", server.SESSION_UNIT],
+                              check=False, timeout=10).returncode == 0:
+                systemctl("disable", "--now", server.SESSION_UNIT)
+            devices = listing()
     if config.SCHEME.exists():
-        sync.plan(devices)
+        sync.plan(devices, endpoint=endpoint)
     else:
         print("Waiting for the first Caelestia palette")
     config.CONFIG.parent.mkdir(parents=True, exist_ok=True)
@@ -100,7 +123,6 @@ def setup():
             file.write(config.DEFAULT)
     except FileExistsError:
         pass
-    systemctl("daemon-reload")
     systemctl("enable", *UNITS)
     systemctl("start", UNITS[0])
     systemctl("start", UNITS[1])
@@ -110,6 +132,8 @@ def setup():
 def disable():
     systemctl("disable", "--now", *UNITS)
     with sync.locked():
+        sync.require_idle()
+        systemctl("disable", "--now", server.SESSION_UNIT)
         persistence.cancel()
 
 
@@ -145,14 +169,17 @@ def main():
             sub.add_argument("name")
         if key == "save":
             sub.add_argument("--force", action="store_true")
+    commands.add_parser("_serve-openrgb", help=argparse.SUPPRESS)
     args = parser.parse_args()
     command = args.command
     if not command:
         parser.print_help()
         return 0
-    if os.geteuid() == 0 and (command in ("setup", "sync", "disable", "persist", "calibrate", "profile") or getattr(args, "test_server", False)):
+    if os.geteuid() == 0 and (command in ("setup", "sync", "disable", "persist", "calibrate", "profile", "_serve-openrgb") or getattr(args, "test_server", False)):
         parser.error("Run as your desktop user")
     try:
+        if command == "_serve-openrgb":
+            return server.serve(profiles.server_settings())
         if command == "doctor":
             return doctor(args.test_server)
         if command == "profile":

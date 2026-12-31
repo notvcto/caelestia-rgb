@@ -6,6 +6,7 @@ import fcntl
 import os
 from pathlib import Path
 import socket
+import signal
 import subprocess
 import sys
 import time
@@ -152,9 +153,20 @@ def session(settings, allow_start=True):
         raise Unavailable("SDK disabled by configuration")
     endpoint = Endpoint(settings.get("port", 6742))
     deadline = time.monotonic() + settings.get("startup_timeout", 20)
+    def probe():
+        while True:
+            try:
+                with sdk.connect(replace(endpoint, deadline=deadline)) as client:
+                    client.devices()
+                return
+            except OSError as exc:
+                if (mode != "session" or not allow_start
+                        or not isinstance(exc.__cause__ or exc, ConnectionRefusedError)
+                        or time.monotonic() >= deadline):
+                    raise
+                time.sleep(min(.25, max(0, deadline - time.monotonic())))
     try:
-        with sdk.connect(replace(endpoint, deadline=deadline)) as client:
-            client.devices()
+        probe()
     except (OSError, ValueError) as exc:
         if not isinstance(exc, ConnectionRefusedError) and not isinstance(exc.__cause__, ConnectionRefusedError):
             raise Unavailable(f"Cannot verify existing OpenRGB server on port {endpoint.port}: {exc}") from exc
@@ -199,3 +211,50 @@ def session(settings, allow_start=True):
                 return
             finally:
                 _stop(child)
+
+
+SESSION_UNIT = "caelestia-rgb-openrgb.service"
+
+
+def _notify_ready():
+    address = os.environ["NOTIFY_SOCKET"]
+    if address.startswith("@"):
+        address = "\0" + address[1:]
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as notify:
+        notify.sendto(b"READY=1", address)
+
+
+def serve(settings):
+    """Run under systemd, owning only the child started here."""
+    if settings["server"] != "session" or not os.getenv("NOTIFY_SOCKET"):
+        raise Unavailable("OpenRGB session must be started by caelestia-rgb setup and systemd")
+    port = settings["port"]
+    deadline = time.monotonic() + settings["startup_timeout"]
+    with (Path(os.environ["XDG_RUNTIME_DIR"]) / "caelestia-rgb.server.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise Unavailable("Another managed OpenRGB server is active") from exc
+        try:
+            with sdk.connect(Endpoint(port, deadline=deadline)) as client:
+                client.devices()
+        except (OSError, ValueError) as exc:
+            if not isinstance(exc.__cause__ or exc, ConnectionRefusedError):
+                raise Unavailable(f"Cannot verify OpenRGB endpoint on port {port}: {exc}") from exc
+        else:
+            _notify_ready()
+            return 0
+        if competitor():
+            raise Unavailable("OpenRGB already running. Enable its SDK server or close it")
+        child = _launch(port)
+        def stop_on_signal(*_):
+            raise SystemExit(0)
+        previous = signal.signal(signal.SIGTERM, stop_on_signal)
+        try:
+            _ready(Endpoint(port, True, child, deadline))
+            _notify_ready()
+            child.wait()
+            raise Unavailable("Owned OpenRGB server exited")
+        finally:
+            signal.signal(signal.SIGTERM, previous)
+            _stop(child)

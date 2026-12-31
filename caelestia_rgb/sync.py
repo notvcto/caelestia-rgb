@@ -122,13 +122,13 @@ def run(*, coalesce=False, activate=None):
                 return
         settings = profiles.server_settings()
         look = profiles.resolved(activate)
-        needs_sdk = bool(look[2] or persistence.targets(look))
+        needs_sdk = settings["server"] == "session" or bool(look[2] or persistence.targets(look))
         endpoint = None
         if needs_sdk and settings["server"] != "disabled":
             try:
                 endpoint = stack.enter_context(server.session(settings))
             except server.Unavailable as error:
-                if server.competitor():
+                if settings["server"] == "session" or server.competitor():
                     raise
                 print(f"SDK unavailable: {error}. Using CLI only.", file=sys.stderr)
         devices = openrgb.discover(endpoint)
