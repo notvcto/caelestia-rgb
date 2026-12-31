@@ -143,7 +143,7 @@ def managed_apply(assignments, endpoint, *, restore_mode=False):
                     raise ValueError(f"{d.name}: no compatible volatile mode")
                 label, count, packet, header = mode
                 view = replace(d, pixels=(b"\0"*3,)*count, mode_header=header)
-                frames[d.id] = (view, packet if not header and (restore_mode or label != d.active_mode) else None, [None]*count)
+                frames[d.id] = (view, packet if not header and (restore_mode or label != d.active_mode or not d.pixels) else None, [None]*count)
             view, _, frame = frames[d.id]
             span = view.span(None if target.zone is None else target.zones[target.zone])
             frame[span] = [bytes.fromhex(colour)] * (span.stop-span.start)

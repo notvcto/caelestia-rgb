@@ -53,3 +53,10 @@ class ControllerTests(TestCase):
         device = parse(4, pack("<I", len(body)+4) + body)
         self.assertFalse(device.eligible)
         self.assertIn("active mode is Direct", device.reason)
+
+    def test_static_random_can_select_advertised_per_led_mode(self):
+        data, _ = packet(flags=0x130, source=3)
+        device = parse(4, data)
+        self.assertFalse(device.eligible)
+        name, count, mode, header = device.sync_modes[0]
+        self.assertEqual((name, count, mode[-6:], header), ("Static", 1, pack("<IH", 1, 0), b""))

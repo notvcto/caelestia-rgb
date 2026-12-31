@@ -16,6 +16,6 @@ pkgbase = caelestia-rgb
 	depends = systemd
 	optdepends = caelestia-cli: generate the Caelestia palette
 	source = https://github.com/notvcto/caelestia-rgb/releases/download/v0.3.0/caelestia-rgb-0.3.0.tar.gz
-	sha256sums = 00d3001c5e5617f0cf8ccef8662bdf67dd160aafcfa660c6b3105633f53ebb9a
+	sha256sums = 5cb66a9b5ce28198b291e3ec31cc8c183c311e840c0cee44f80c0c07f1db9bea
 
 pkgname = caelestia-rgb

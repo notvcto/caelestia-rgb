@@ -91,7 +91,12 @@ def parse(id: int, data: bytes) -> Controller:
     for index in range(count):
         item = mode()
         if item[0] in ("Static", "Direct") and not item[1] & 0x200:
-            modes.append((item[0], item[2], len(item[3]), pack("<II", len(item[4])+8, index) + item[4]))
+            label, flags, source, values, raw = item
+            if label == "Static" and source == 3 and not values and flags & 0x20:
+                # Select per-LED colour when the controller advertises it but reports random.
+                source = 1
+                raw = raw[:-6] + pack("<IH", source, 0)
+            modes.append((label, source, len(values), pack("<II", len(raw)+8, index) + raw))
         if item[0] == "Static":
             static_flags = item[1]
         if active == index:
