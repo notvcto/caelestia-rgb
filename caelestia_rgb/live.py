@@ -75,7 +75,9 @@ class Preview:
                 try:
                     try:
                         self._paint(frames)
-                    except OSError:
+                    except (OSError, ValueError) as exc:
+                        if isinstance(exc, ValueError) and str(exc) != "Unexpected OpenRGB packet":
+                            raise
                         # Volatile frames are idempotent. Revalidate inventory before retry.
                         self.stack.close()
                         self.client = self.stack.enter_context(sdk.connect(self.endpoint))
