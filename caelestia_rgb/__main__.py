@@ -16,14 +16,30 @@ def systemctl(*args):
 
 
 def listing(capabilities=False):
-    devices = openrgb.discover()
     if capabilities:
-        devices = openrgb.identify(devices)
-    support = persistence.capabilities() if capabilities else {}
+        from . import sdk
+        endpoint = server.passive(profiles.server_settings())
+        if endpoint is not None:
+            try:
+                with sdk.connect(endpoint) as client:
+                    inventory = client.devices()
+            except OSError as exc:
+                if not isinstance(exc.__cause__ or exc, ConnectionRefusedError):
+                    raise
+            else:
+                if not inventory:
+                    raise ValueError("No devices reported by the OpenRGB server. Check permissions and udev rules.")
+                known = openrgb.unique(inventory)
+                for device in inventory:
+                    print(device.id, device.name, "OpenRGB SDK", "· active",
+                          device.active_mode or "unknown", "·", persistence.capability(device, inventory))
+                    print("  ID", device.binding if device.binding in known else "group only")
+                    for index, (name, count) in enumerate(device.zones):
+                        print(f"  [{index}] {name} ({count} LEDs)")
+                return
+    devices = openrgb.discover()
     for device in devices:
-        print(device.index, device.name, "OpenRGB", device.mode or "unsupported", support.get(device.name, "unknown") if capabilities else "")
-        if capabilities:
-            print("  ID", device.identity or "group only")
+        print(device.index, device.name, "OpenRGB", device.mode or "unsupported")
         for index, name in enumerate(device.zones):
             print(f"  [{index}] {name}")
     if not devices:

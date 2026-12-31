@@ -98,3 +98,18 @@ class Sync(TestCase):
         with self.assertRaises(sync.server.Unavailable):
             sync.run()
         self.apply.assert_not_called()
+
+    @patch("caelestia_rgb.sdk.connect")
+    def test_list_prefers_sdk(self, connect):
+        from caelestia_rgb.controller import parse
+        from test_controller import packet
+        from unittest.mock import call
+        board = parse(8, packet()[0])
+        connect.return_value.__enter__.return_value.devices.return_value = [board]
+        with patch("builtins.print") as output:
+            cli.listing(True)
+        openrgb.discover.assert_not_called()
+        self.assertIn(call("  [0] Zone (0 LEDs)"), output.call_args_list)
+        connect.side_effect = ConnectionRefusedError
+        cli.listing(True)
+        openrgb.discover.assert_called_once_with()
