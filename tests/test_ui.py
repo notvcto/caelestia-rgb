@@ -45,6 +45,13 @@ class TestUI(unittest.IsolatedAsyncioTestCase):
                 app.poll_scheme()
                 await pilot.pause()
                 self.assertEqual(app.source, "abcdef")
+                app.custom = "00ffff"
+                app.render_values()
+                config.SCHEME.write_text('{"colours":{"primary":"fedcba","secondary":"010203"}}')
+                app.poll_scheme()
+                await pilot.pause()
+                self.assertEqual(app.source, "00ffff")
+                self.assertEqual(app.samples["primary"], "fedcba")
                 await pilot.press("escape")
                 warning = str(app.query_one("#diff").render())
                 self.assertIn("port binding", warning)

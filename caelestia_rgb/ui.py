@@ -242,8 +242,10 @@ class Calibration(App):
         self.samples = SAMPLES | self.colours
         sample = self.query_one("#sample")
         old = sample.value
-        sample.set_options([(Text(k), k) for k in self.samples])
-        sample.value = old if old in self.samples else "primary"
+        # Reloading palette keys must not count as choosing a new preview sample.
+        with sample.prevent(Select.Changed):
+            sample.set_options([(Text(k), k) for k in self.samples])
+            sample.value = old if old in self.samples else "primary"
         self.notify("Caelestia palette updated")
         self.render_values()
 
