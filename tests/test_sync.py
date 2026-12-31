@@ -20,9 +20,14 @@ class Sync(TestCase):
         self.apply = self.enterContext(patch.object(openrgb, "apply"))
         self.system = self.enterContext(patch.object(cli, "systemctl"))
 
-    def test_setup(self):
+    @patch("caelestia_rgb.server.session")
+    def test_setup_defaults_to_session(self, session):
         cli.setup()
-        self.assertTrue(config.CONFIG.exists())
+        self.assertEqual(cli.profiles.server_settings()["server"], "session")
+        self.system.assert_any_call("enable", "--now", sync.server.SESSION_UNIT)
+        session.assert_called()
+
+    def test_setup_preserves_existing_config(self):
         config.CONFIG.write_text("[devices.a]\nenabled=false")
         cli.setup()
         sync.run()

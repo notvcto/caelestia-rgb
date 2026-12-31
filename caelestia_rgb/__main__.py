@@ -90,12 +90,18 @@ def doctor(test_server=False):
 def setup():
     systemctl("is-active", "graphical-session.target")
     config.load()
-    settings = profiles.server_settings(configured=True)
     previous = profiles.server_settings()
     endpoint = None
     systemctl("daemon-reload")
     with sync.locked():
         sync.require_idle()
+        config.CONFIG.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with config.CONFIG.open("x") as file:
+                file.write(config.DEFAULT)
+        except FileExistsError:
+            pass
+        settings = profiles.server_settings(configured=True)
         if previous != settings:
             systemctl("stop", server.SESSION_UNIT)
         profiles.write(profiles.server_settings_file(), json.dumps(settings))
@@ -117,12 +123,6 @@ def setup():
         sync.plan(devices, endpoint=endpoint)
     else:
         print("Waiting for the first Caelestia palette")
-    config.CONFIG.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        with config.CONFIG.open("x") as file:
-            file.write(config.DEFAULT)
-    except FileExistsError:
-        pass
     systemctl("enable", *UNITS)
     systemctl("start", UNITS[0])
     systemctl("start", UNITS[1])

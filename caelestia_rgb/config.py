@@ -6,7 +6,7 @@ import tomllib
 HOME = Path.home()
 CONFIG = Path(os.getenv("XDG_CONFIG_HOME", HOME / ".config")) / "caelestia-rgb/config.toml"
 SCHEME = Path(os.getenv("XDG_STATE_HOME", HOME / ".local/state")) / "caelestia/scheme.json"
-DEFAULT = '[defaults]\ncolour = "primary"\nsaturation = 1.0\n'
+DEFAULT = '[defaults]\ncolour = "primary"\nsaturation = 1.0\n\n[openrgb]\nserver = "session"\n'
 
 
 def number(key, value, low, high):

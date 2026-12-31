@@ -1,6 +1,6 @@
 # OpenRGB starts when a command needs it
 
-*Run `caelestia-rgb calibrate` as your desktop user. By default, caelestia-rgb reuses a compatible OpenRGB SDK server or starts one temporarily on localhost. It stops only the server it started.*
+*Run `caelestia-rgb calibrate` as your desktop user. Fresh setups keep an OpenRGB SDK server available on localhost throughout the graphical session. Existing configurations without a server setting continue to use temporary startup when needed.*
 
 **Upgrading with persistence enabled?** Check your [onboard save settings](persistence.md) before your first sync. A controller that previously had no accessible server may now save to flash immediately if its interval is `0` or `"instant"`.
 
@@ -12,11 +12,11 @@ The CLI handles ordinary palette changes. Live calibration, individual device ta
 
 ## You control startup in the base configuration
 
-The optional settings below show the defaults in `~/.config/caelestia-rgb/config.toml`. Switching profiles leaves them alone.
+The optional settings below show the fresh setup defaults in `~/.config/caelestia-rgb/config.toml`. Switching profiles leaves them alone.
 
 ```toml
 [openrgb]
-server = "auto"
+server = "session"
 port = 6742
 startup_timeout = 20
 ```
