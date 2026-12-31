@@ -1,6 +1,6 @@
 # caelestia-rgb
 
-<!-- latest-release --> **Latest release** [caelestia-rgb 0.2.0](https://github.com/notvcto/caelestia-rgb/releases/tag/v0.2.0)
+<!-- latest-release --> **Latest release** [caelestia-rgb 0.3.0 — Calibration](https://github.com/notvcto/caelestia-rgb/releases/tag/v0.3.0)
 
 *Your wallpaper already sets the colours on your desktop. Give your keyboard, case lighting and other OpenRGB devices the same palette.*
 
